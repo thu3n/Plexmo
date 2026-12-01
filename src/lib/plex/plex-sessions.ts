@@ -245,7 +245,7 @@ export const fetchSessions = async (
       parentTitle: decodePlexString(video.parentTitle),
       originalTitle: decodePlexString(video.title),
       subtitle: isTV && video.parentIndex && video.index ? `S${video.parentIndex} E${video.index}` : (decodePlexString(video.summary) || decodePlexString(video.tagline)),
-      user: decodePlexString(video.User?.title) || "Okänd användare",
+      user: decodePlexString(video.User?.title) || "Unknown user",
       // Plex reports the server owner as local account id "1" — translate to
       // the real plex.tv accountId so stats/history/rules can match on it.
       userId: resolveOwnerAlias(server?.id, video.User?.id),

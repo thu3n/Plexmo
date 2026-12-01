@@ -74,7 +74,7 @@ export async function GET(request: Request) {
       const server = await getServerForDashboard(serverId);
       if (!server) {
         return NextResponse.json(
-          { error: "Ingen Plex-server har lagts till ännu." },
+          { error: "Server not found." },
           { status: 404 },
         );
       }
@@ -170,7 +170,7 @@ export async function GET(request: Request) {
     return NextResponse.json(aggregated, { status: 200 });
 
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Ett okänt fel uppstod";
+    const message = error instanceof Error ? error.message : "An unknown error occurred";
     Logger.error("Plex dashboard fetch failed:", message);
     return NextResponse.json({ error: message }, { status: 500 });
   }

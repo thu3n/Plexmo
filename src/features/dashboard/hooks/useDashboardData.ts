@@ -25,7 +25,7 @@ const fetchJson = async <T,>(url: string): Promise<T> => {
         } catch {
             detail = await response.text();
         }
-        const message = detail || "Misslyckades att hämta data";
+        const message = detail || "Failed to fetch data";
         throw new Error(message);
     }
 

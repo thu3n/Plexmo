@@ -5,10 +5,13 @@ import { resolveMediaId, enrichMediaItemGuids, parseGuidList } from "../history/
 import { plexFetch, toArray, decodePlexString } from "../plex/plex-client";
 import type { PlexMediaContainer, PlexMetadata, PlexServerConfig } from "../plex/plex-types";
 import { syncSectionEpisodes } from "./episode-sync";
+import { fetchSectionPages } from "./section-pages";
 import { parsePlexGenres, pruneOrphanGenres, replaceItemGenres } from "./library-genres";
 
 /** Library types we inventory. Music/photo sections are skipped for now. */
 const SYNCED_SECTION_TYPES = new Set(["movie", "show"]);
+/** Items per page — includeGuids rows are heavy; 1000 keeps each request well inside the HTTP timeout. */
+const ITEM_PAGE_SIZE = 1000;
 
 type SectionInfo = { key: string; title: string; type: string };
 
@@ -76,10 +79,7 @@ const syncSection = async (server: PlexServerConfig & { id: string }, section: S
   // includeGuids=1 adds each item's external ids (imdb/tmdb/tvdb) — used to
   // enrich canonical media_items so legacy history rows that only carry
   // show-level external ids can find their show.
-  const xml = (await plexFetch(`/library/sections/${section.key}/all?includeGuids=1`, {}, server)) as PlexMediaContainer;
-  const container = xml.MediaContainer ?? {};
-  // Movies arrive as Video, shows as Directory.
-  const items = [...toArray(container.Video), ...toArray(container.Directory)];
+  const items = await fetchSectionPages(server, section.key, { includeGuids: 1 }, ITEM_PAGE_SIZE);
 
   const writeAll = db.transaction((rows: PlexMetadata[]) => {
     for (const item of rows) {

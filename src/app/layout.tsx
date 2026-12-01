@@ -32,7 +32,7 @@ const geistMono = Geist_Mono({
 function buildMetadata(appName: string): Metadata {
   return {
     title: appName,
-    description: "Modern live-översikt för din Plex-server",
+    description: "Modern live overview for your Plex server",
     manifest: "/manifest.webmanifest",
     appleWebApp: {
       capable: true,

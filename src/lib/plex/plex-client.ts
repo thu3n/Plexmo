@@ -6,6 +6,9 @@ import type { PlexServerConfig } from "./plex-types";
 // session/library/user modules can reuse them, but they are intentionally NOT
 // re-exported from the plex/ barrel (they were never part of the public API).
 
+/** Ceiling for a single Plex request; large listings must paginate rather than raise this. */
+const PLEX_REQUEST_TIMEOUT_MS = 10_000;
+
 export const parser = new XMLParser({
   ignoreAttributes: false,
   attributeNamePrefix: "",
@@ -27,7 +30,7 @@ export const resolveServer = (server?: PlexServerConfig): PlexServerConfig => {
   const token = process.env.PLEX_TOKEN;
 
   if (!baseUrl || !token) {
-    throw new Error("Ingen Plex-server är konfigurerad. Lägg till en server i inställningar.");
+    throw new Error("No Plex server is configured. Add a server in Settings.");
   }
 
   return {
@@ -69,7 +72,7 @@ export const plexFetch = async (
   });
 
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 10000); // 3 seconds timeout
+  const timeoutId = setTimeout(() => controller.abort(), PLEX_REQUEST_TIMEOUT_MS);
 
   try {
     const response = await fetch(url.toString(), {
@@ -88,17 +91,18 @@ export const plexFetch = async (
     }
 
     return parser.parse(await response.text());
-  } catch (error: any) {
+  } catch (error: unknown) {
     clearTimeout(timeoutId);
-    if (error.name === 'AbortError') {
-      throw new Error(`Kunde inte ansluta till Plex på '${baseUrl}'. Tidsgränsen överskreds (3s). Kontrollera om servern är igång.`);
+    const err = error as { name?: string; cause?: { code?: string } };
+    if (err.name === 'AbortError') {
+      throw new Error(`Plex at '${baseUrl}' did not respond within ${PLEX_REQUEST_TIMEOUT_MS / 1000}s (${path}). Check that the server is running and reachable.`);
     }
-    if (error.cause?.code === 'ECONNREFUSED' || error.cause?.code === 'UND_ERR_CONNECT_TIMEOUT') {
+    if (err.cause?.code === 'ECONNREFUSED' || err.cause?.code === 'UND_ERR_CONNECT_TIMEOUT') {
       const port = url.port || (url.protocol === 'https:' ? '443' : '80');
       if (port === '80' || port === '443') {
-        throw new Error(`Kunde inte ansluta till Plex på '${baseUrl}'. Anslutning nekades på port ${port}. Glömde du att ange porten (t.ex. :32400)?`);
+        throw new Error(`Could not connect to Plex at '${baseUrl}': connection refused on port ${port}. Did you forget the port (e.g. :32400)?`);
       }
-      throw new Error(`Kunde inte ansluta till Plex på '${baseUrl}'. Kontrollera att servern är igång och nåbar.`);
+      throw new Error(`Could not connect to Plex at '${baseUrl}'. Check that the server is running and reachable.`);
     }
     throw error;
   }

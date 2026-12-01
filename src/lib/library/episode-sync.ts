@@ -1,6 +1,6 @@
 import { db } from "../db";
-import { plexFetch, toArray } from "../plex/plex-client";
-import type { PlexMediaContainer, PlexServerConfig } from "../plex/plex-types";
+import type { PlexServerConfig } from "../plex/plex-types";
+import { fetchSectionPages } from "./section-pages";
 
 /**
  * Per-episode inventory for show sections. Feeds exact unique-episode counts:
@@ -43,35 +43,13 @@ export const syncSectionEpisodes = async (
   server: PlexServerConfig & { id: string },
   sectionKey: string
 ): Promise<number> => {
-  const episodes: EpisodeRow[] = [];
-  let start = 0;
-
-  for (;;) {
-    const xml = (await plexFetch(
-      `/library/sections/${sectionKey}/all`,
-      {
-        type: PLEX_TYPE_EPISODE,
-        "X-Plex-Container-Start": start,
-        "X-Plex-Container-Size": EPISODE_PAGE_SIZE,
-      },
-      server
-    )) as PlexMediaContainer;
-
-    const container = xml.MediaContainer ?? {};
-    const page = toArray(container.Video).filter((v) => v.ratingKey);
-    for (const video of page) {
-      episodes.push({
-        ratingKey: String(video.ratingKey),
-        guid: typeof video.guid === "string" ? video.guid : null,
-      });
-    }
-
-    // Empty page is the hard stop (guards against a lying totalSize).
-    if (page.length === 0) break;
-    const totalSize = Number(container.totalSize ?? container.size ?? 0);
-    start += page.length;
-    if (start >= totalSize) break;
-  }
+  const rows = await fetchSectionPages(server, sectionKey, { type: PLEX_TYPE_EPISODE }, EPISODE_PAGE_SIZE);
+  const episodes: EpisodeRow[] = rows
+    .filter((v) => v.ratingKey)
+    .map((v) => ({
+      ratingKey: String(v.ratingKey),
+      guid: typeof v.guid === "string" ? v.guid : null,
+    }));
 
   replaceSectionEpisodes(server.id, sectionKey, episodes);
   return episodes.length;
