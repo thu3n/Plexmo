@@ -58,6 +58,11 @@ export const normalizePlexUrl = (url: string): string => {
   return normalized.replace(/\/$/, ""); // Ensure no trailing slash
 };
 
+/** A Plex request outlived PLEX_REQUEST_TIMEOUT_MS — callers can retry with a smaller request. */
+export class PlexTimeoutError extends Error {
+  name = "PlexTimeoutError";
+}
+
 export const plexFetch = async (
   path: string,
   params: Record<string, string | number> = {},
@@ -95,7 +100,7 @@ export const plexFetch = async (
     clearTimeout(timeoutId);
     const err = error as { name?: string; cause?: { code?: string } };
     if (err.name === 'AbortError') {
-      throw new Error(`Plex at '${baseUrl}' did not respond within ${PLEX_REQUEST_TIMEOUT_MS / 1000}s (${path}). Check that the server is running and reachable.`);
+      throw new PlexTimeoutError(`Plex at '${baseUrl}' did not respond within ${PLEX_REQUEST_TIMEOUT_MS / 1000}s (${path}). Check that the server is running and reachable.`);
     }
     if (err.cause?.code === 'ECONNREFUSED' || err.cause?.code === 'UND_ERR_CONNECT_TIMEOUT') {
       const port = url.port || (url.protocol === 'https:' ? '443' : '80');
