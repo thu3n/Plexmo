@@ -1,6 +1,7 @@
 "use client";
 
 import { RelayPanel } from "./RelayPanel";
+import { StallingClientsPanel } from "./StallingClientsPanel";
 import { TranscodeReasonsPanel } from "./TranscodeReasonsPanel";
 import { TranscodingClientsPanel } from "./TranscodingClientsPanel";
 import { WanLoadPanel } from "./WanLoadPanel";
@@ -16,6 +17,7 @@ export function ServerQualitySection({ days, serverId }: { days: number; serverI
             <TranscodingClientsPanel days={days} serverId={serverId} />
             <WanLoadPanel days={days} serverId={serverId} />
             <RelayPanel days={days} serverId={serverId} />
+            <StallingClientsPanel days={days} serverId={serverId} />
         </div>
     );
 }

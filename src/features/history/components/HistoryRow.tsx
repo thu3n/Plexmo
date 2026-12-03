@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { HistoryEntry } from "@/lib/history";
 import type { PlexSession } from "@/lib/plex";
 import type { BundleResult } from "@/components/BundlingHelpers";
-import { formatDateTime, formatTime, getPlayerIcon, getSplitDisplayTitle, useLivePause, historyThumbSrc } from "./HistoryHelpers";
+import { formatDateTime, formatTime, getPlayerIcon, getSplitDisplayTitle, pausedSecondsOf, useNow, historyThumbSrc } from "./HistoryHelpers";
 import clsx from "clsx";
 import { ChevronDown, ChevronRight, CornerDownRight } from "lucide-react";
 import { useLanguage } from "@/components/LanguageContext";
@@ -34,14 +34,15 @@ export function HistoryRow({ entry, timeZone, locale, isEditing, isSelected, onT
     const details = entry.meta_json ? (JSON.parse(entry.meta_json) as PlexSession) : null;
     const isTranscode = details?.decision === "transcode";
     const isActive = !entry.stopTime;
+    const now = useNow(isActive);
     const { mainTitle, subTitle, isTV } = getSplitDisplayTitle(entry, details, locale);
-    const pausedCounter = useLivePause(entry);
+    const pausedCounter = pausedSecondsOf(entry);
 
     let progress = 0;
     if (details?.duration) {
         let rawProgress = 0;
         if (isActive && details) {
-            const elapsed = (Date.now() - entry.startTime) / 1000 - pausedCounter;
+            const elapsed = (now - entry.startTime) / 1000 - pausedCounter;
             rawProgress = Math.round((elapsed / (details.duration / 1000)) * 100);
         } else {
             const viewedDuration = (entry.stopTime - entry.startTime) - (entry.pausedCounter * 1000);

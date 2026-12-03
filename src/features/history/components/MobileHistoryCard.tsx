@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { PlexSession } from "@/lib/plex";
-import { formatDateTime, getPlayerIcon, getSplitDisplayTitle, useLivePause, historyThumbSrc } from "./HistoryHelpers";
+import { formatDateTime, getPlayerIcon, getSplitDisplayTitle, pausedSecondsOf, useNow, historyThumbSrc } from "./HistoryHelpers";
 import clsx from "clsx";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { type HistoryItemProps, type BundledProps } from "./HistoryRow";
@@ -10,14 +10,15 @@ import { type HistoryItemProps, type BundledProps } from "./HistoryRow";
 export function MobileHistoryCard({ entry, timeZone, locale, isEditing, isSelected, onToggle, onSelect }: HistoryItemProps) {
     const details = entry.meta_json ? (JSON.parse(entry.meta_json) as PlexSession) : null;
     const { mainTitle, subTitle, isTV } = getSplitDisplayTitle(entry, details, locale);
-    const pausedCounter = useLivePause(entry);
+    const pausedCounter = pausedSecondsOf(entry);
     const isActive = !entry.stopTime;
+    const now = useNow(isActive);
 
     let progress = 0;
     if (details?.duration) {
         let rawProgress = 0;
         if (isActive && details) {
-            const elapsed = (Date.now() - entry.startTime) / 1000 - pausedCounter;
+            const elapsed = (now - entry.startTime) / 1000 - pausedCounter;
             rawProgress = Math.round((elapsed / (details.duration / 1000)) * 100);
         } else {
             const viewedDuration = (entry.stopTime - entry.startTime) - (entry.pausedCounter * 1000);
@@ -27,9 +28,7 @@ export function MobileHistoryCard({ entry, timeZone, locale, isEditing, isSelect
     }
 
     const relativeTime = (() => {
-        const now = new Date();
-        const start = new Date(entry.startTime);
-        const diffMs = now.getTime() - start.getTime();
+        const diffMs = now - entry.startTime;
         const diffHrs = Math.floor(diffMs / (1000 * 60 * 60));
         if (diffHrs < 24) {
             const diffMins = Math.floor(diffMs / (1000 * 60));

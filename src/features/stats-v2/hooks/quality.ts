@@ -4,12 +4,14 @@ import { useAuthMe } from "@/lib/use-auth-me";
 import { fetchJson } from "@/features/stats/hooks/useStatsData";
 import type { TranscodeReasonsResult, TranscodingClient } from "@/lib/stats/server-quality";
 import type { RelayShareResult } from "@/lib/stats/server-quality-relay";
+import type { StallingClient } from "@/lib/stats/server-quality-stalls";
 import type { WanLoadResult } from "@/lib/stats/server-quality-wan";
 
 const SWR_OPTS = { revalidateOnFocus: false, keepPreviousData: true };
 
 export type ReasonsResponse = TranscodeReasonsResult & { days: number };
 export type ClientsResponse = { days: number; items: TranscodingClient[] };
+export type StallsResponse = { days: number; items: StallingClient[] };
 export type RelayResponse = RelayShareResult & { days: number };
 export type WanResponse = WanLoadResult & { days: number; capacityMbps: number | null };
 
@@ -25,6 +27,9 @@ export const useTranscodeReasons = (days: number, serverId: string | null) =>
 
 export const useTranscodingClients = (days: number, serverId: string | null, limit: number) =>
     useSWR<ClientsResponse>(qualityUrl("clients", days, serverId, limit), fetchJson, SWR_OPTS).data;
+
+export const useStallingClients = (days: number, serverId: string | null, limit: number) =>
+    useSWR<StallsResponse>(qualityUrl("stalls", days, serverId, limit), fetchJson, SWR_OPTS).data;
 
 export const useRelayShare = (days: number, serverId: string | null, limit: number) =>
     useSWR<RelayResponse>(qualityUrl("relay", days, serverId, limit), fetchJson, SWR_OPTS).data;

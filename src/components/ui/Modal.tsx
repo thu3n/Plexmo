@@ -1,9 +1,12 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import clsx from "clsx";
+
+// Portals need document; false during SSR, true once hydrated.
+const noopSubscribe = () => () => {};
 
 const FOCUSABLE =
     'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -41,7 +44,7 @@ export function Modal({
 }) {
     const panelRef = useRef<HTMLDivElement>(null);
     const titleId = useId();
-    const [mounted, setMounted] = useState(false);
+    const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
     const onCloseRef = useRef(onClose);
     const dismissibleRef = useRef(dismissible);
 
@@ -49,8 +52,6 @@ export function Modal({
         onCloseRef.current = onClose;
         dismissibleRef.current = dismissible;
     });
-
-    useEffect(() => setMounted(true), []);
 
     useEffect(() => {
         if (!isOpen) return;

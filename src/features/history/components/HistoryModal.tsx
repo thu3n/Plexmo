@@ -20,12 +20,14 @@ export function HistoryModal({ entry, onClose, onOpenStats }: {
     const { t } = useLanguage();
     const locale = 'en-US';
 
-    // Trigger animation on mount
+    // Trigger the enter transition on the frame after mount, so the closed
+    // state paints first and the CSS transition has something to animate from.
     useEffect(() => {
-        setIsOpen(true);
+        const frame = requestAnimationFrame(() => setIsOpen(true));
         // Lock body scroll
         document.body.style.overflow = "hidden";
         return () => {
+            cancelAnimationFrame(frame);
             document.body.style.overflow = "auto";
         };
     }, []);

@@ -62,10 +62,14 @@ function HistoryContent({ timeZone }: { timeZone: string }) {
         return () => window.removeEventListener("scroll", handleScroll);
     }, []);
 
-    // Reset page on filter change
-    useEffect(() => {
+    // Reset page on filter change — adjusted during render (React's pattern
+    // for state derived from changing inputs) instead of an extra effect pass.
+    const filterKey = `${debouncedSearch}|${selectedUser}|${selectedServer}|${pageSize}`;
+    const [pageFilterKey, setPageFilterKey] = useState(filterKey);
+    if (pageFilterKey !== filterKey) {
+        setPageFilterKey(filterKey);
         setPage(1);
-    }, [debouncedSearch, selectedUser, selectedServer, pageSize]);
+    }
 
     // Fetch servers for filtering
     const { data: serverData } = useSWR<{ servers: { id: string; name: string }[] }>('/api/servers', fetchJson);

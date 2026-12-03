@@ -1,7 +1,7 @@
 
 import type { HistoryEntry } from "@/lib/history";
 import type { PlexSession } from "@/lib/plex";
-import React from "react";
+import React, { useEffect, useState } from "react";
 
 import { formatDateTime, formatTime } from "@/lib/format";
 import { getPlayerIconInfo } from "@/lib/platform-icons";
@@ -165,11 +165,21 @@ export const historyThumbSrc = (
 // Standardized Date Format: YYYY-MM-DD HH:MM
 export { formatDateTime, formatTime };
 
-// Hook for live pause timer
-export const useLivePause = (entry: HistoryEntry) => {
-    const isActive = !entry.stopTime;
-    const details = entry.meta_json ? (JSON.parse(entry.meta_json) as PlexSession) : null;
-    const isPaused = details?.state === "paused";
-    const initialPausedCounter = entry.pausedCounter || 0;
-    return initialPausedCounter;
-}
+export const pausedSecondsOf = (entry: HistoryEntry): number => entry.pausedCounter || 0;
+
+const LIVE_PROGRESS_TICK_MS = 30_000;
+
+/**
+ * Wall clock for live rows. Reading Date.now() during render is impure; this
+ * keeps the value in state and only ticks while `live` (an active session), so
+ * a page of finished rows does not run a timer per row.
+ */
+export const useNow = (live: boolean): number => {
+    const [now, setNow] = useState(() => Date.now());
+    useEffect(() => {
+        if (!live) return;
+        const id = setInterval(() => setNow(Date.now()), LIVE_PROGRESS_TICK_MS);
+        return () => clearInterval(id);
+    }, [live]);
+    return now;
+};

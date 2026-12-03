@@ -151,9 +151,11 @@ const SessionCardInner = ({ session, serverColor, isLimitExceeded }: { session: 
                         <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-white/50">
                             <span className="truncate">{isTV ? session.subtitle : session.year} · {session.user}</span>
                             <span className="flex shrink-0 items-center gap-1 whitespace-nowrap">
-                                <span className={stateColor(session.state)}>
+                                <span className={stateColor(session.state)} title={session.state}>
                                     {session.state === "paused" ? (
                                         <svg className="h-3 w-3" fill="currentColor" viewBox="0 0 24 24"><path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z" /></svg>
+                                    ) : session.state === "buffering" ? (
+                                        <svg className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9" /></svg>
                                     ) : (
                                         <svg className="h-3 w-3" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
                                     )}
