@@ -23,12 +23,18 @@ const DECISION_LABELS: Record<string, string> = {
 
 const formatMinutes = (minutes: number): string => `${Math.max(0, Math.round(minutes))} mins`;
 
-const sessionTitle = (session: PlexSession): string =>
-    session.grandparentTitle ? `${session.grandparentTitle} - ${session.title}` : session.title;
+/**
+ * One title format for every event. `title` already carries the show for
+ * episodes ("Show - Season 1 • Episode", see formatTitle) — prefixing
+ * grandparentTitle again printed the show twice. `subtitle` is the episode
+ * marker ("S1 E2") and absent for movies.
+ */
+export const notificationTitle = (title: string, subtitle?: string | null): string =>
+    subtitle ? `${title} - ${subtitle}` : title;
 
 export const sessionVars = (session: PlexSession): TemplateVars => ({
     user: session.user,
-    title: sessionTitle(session),
+    title: notificationTitle(session.title, session.subtitle),
     server: session.serverName,
     player: session.player || session.device,
     quality: session.resolution || session.quality,
@@ -53,7 +59,7 @@ export const sendSessionStartNotification = async (session: PlexSession) => {
 export const sendSessionStopNotification = async (entry: HistoryEntry) => {
     const vars: TemplateVars = {
         user: entry.user,
-        title: entry.subtitle ? `${entry.title} - ${entry.subtitle}` : entry.title,
+        title: notificationTitle(entry.title, entry.subtitle),
         server: serverNameStmt.get(entry.serverId)?.name,
         player: entry.device,
         // Watch time, matching history and stats: pauses and stalls excluded.
