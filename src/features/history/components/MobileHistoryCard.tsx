@@ -21,7 +21,10 @@ export function MobileHistoryCard({ entry, timeZone, locale, isEditing, isSelect
             const elapsed = (now - entry.startTime) / 1000 - pausedCounter;
             rawProgress = Math.round((elapsed / (details.duration / 1000)) * 100);
         } else {
-            const viewedDuration = (entry.stopTime - entry.startTime) - (entry.pausedCounter * 1000);
+            // Watch time (pause- and stall-adjusted) when recorded; older rows fall back to wallclock minus pause.
+            const viewedDuration = entry.play_duration != null
+                ? entry.play_duration * 1000
+                : (entry.stopTime - entry.startTime) - (entry.pausedCounter * 1000);
             rawProgress = Math.round((viewedDuration / details.duration) * 100);
         }
         progress = Math.min(100, Math.max(0, rawProgress));
