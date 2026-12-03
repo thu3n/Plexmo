@@ -4,6 +4,7 @@ import path from "node:path";
 import { Logger } from "./logger";
 import { runMigrations } from "./migrations";
 import { resolveConfigDir, resolveDbPath } from "./config-dir";
+import { optimizeDatabase } from "./db-optimize";
 import { applyPendingRestore } from "./backup/restore-swap";
 import {
   pruneBackups,
@@ -73,6 +74,7 @@ try {
   // Schema creation and all migrations are versioned and applied here.
   // See src/lib/migrations.ts to add new schema changes.
   runMigrations(db);
+  optimizeDatabase(db);
 
   dbInstance = db;
 

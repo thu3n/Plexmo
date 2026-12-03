@@ -2,6 +2,7 @@ import { getDashboardSnapshot } from "@/lib/plex";
 import { syncHistory, flushStaleSessions } from "@/lib/history";
 import { db } from "@/lib/db";
 import { runRetentionSweepIfDue } from "@/lib/retention";
+import { optimizeDatabaseIfDue } from "@/lib/db-optimize";
 import { prewarmStatsCacheIfDue } from "@/lib/stats/stats-prewarm";
 import { setServerSnapshot, markServerFailure } from "@/lib/dashboard-cache";
 import { sendSessionStartNotification, sendSessionStopNotification } from "./discord";
@@ -115,6 +116,9 @@ async function runCronJobOnce() {
         } catch (e) {
             console.error("[Cron] Retention sweep failed:", e);
         }
+
+        // --- Daily planner statistics refresh (PRAGMA optimize) ---
+        optimizeDatabaseIfDue(db);
 
         // --- Daily Anomaly Scan ---
         // Self-gated (24h); transcode/plays/silence/new-client checks, stored in
