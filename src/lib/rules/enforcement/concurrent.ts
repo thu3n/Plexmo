@@ -3,7 +3,16 @@ import type { PlexServerConfig, PlexSession } from "../../plex";
 import type { PersistedRuleInstance } from "../types";
 import { logRuleEvent, closeRuleEvent, updateRuleEventDetails } from "../rules-assignments";
 import { getActiveStreamRow, getOpenEvents, type RuleScope } from "./context";
-import { notifyRuleFlagOnce, terminateWithNotify } from "./terminate";
+import {
+  MAX_TERMINATE_ATTEMPTS,
+  dueRetryAttempt,
+  firstAttemptDetails,
+  notifyRuleFlagOnce,
+  recordRetryAttempt,
+  terminateWithNotify,
+} from "./terminate";
+
+const DEFAULT_TERMINATION_REASON = "Stream Limit Exceeded";
 
 const normalizeIp = (ip: string) => {
   if (ip === "::1") return "127.0.0.1";
@@ -79,7 +88,21 @@ export const enforceConcurrentStreams = async (
       );
       openEvent = getOpenEvents(instance.id).find((e) => e.userId === user.accountId);
     } else if (openEvent.details.enforced === true) {
-      // Already enforced, waiting for the sessions to die. Do not re-terminate.
+      // Already enforced. Normally the excess streams die within a tick; if
+      // they are still here once a retry is due, the client ignored Plex's
+      // terminate — kill the excess again (already announced, no Discord).
+      const attempt = enforce ? dueRetryAttempt(openEvent.details) : null;
+      if (attempt !== null) {
+        const target = `${count} streams for ${user.username}`;
+        Logger.warn(
+          `[Enforcement] Rule "${instance.name}": ${target} survived termination — ` +
+            `retrying (attempt ${attempt}/${MAX_TERMINATE_ATTEMPTS})`
+        );
+        for (const s of selectSessionsToKill(user.sessions, limit, kill_all)) {
+          await terminateWithNotify(s, serverConfigMap, instance, message || DEFAULT_TERMINATION_REASON, { notify: false });
+        }
+        recordRetryAttempt(openEvent, attempt, instance.name, target);
+      }
       continue;
     }
 
@@ -91,7 +114,7 @@ export const enforceConcurrentStreams = async (
     );
 
     if (enforce) {
-      const terminationReason = message || "Stream Limit Exceeded";
+      const terminationReason = message || DEFAULT_TERMINATION_REASON;
       const sessionsToKill = selectSessionsToKill(user.sessions, limit, kill_all);
 
       let anyTerminated = false;
@@ -107,7 +130,7 @@ export const enforceConcurrentStreams = async (
       if (anyTerminated && openEvent) {
         updateRuleEventDetails(
           openEvent.id,
-          JSON.stringify({ ...openEvent.details, count, limit, enforced: true })
+          JSON.stringify({ ...openEvent.details, count, limit, ...firstAttemptDetails() })
         );
       }
     }

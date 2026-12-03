@@ -13,16 +13,14 @@ import {
   type OpenRuleEvent,
   type RuleScope,
 } from "./context";
-import { notifyRuleFlagOnce, terminateWithNotify } from "./terminate";
-
-/**
- * Plex can accept a terminate (200, or 404 which we treat as "already gone")
- * while the client keeps the paused session alive — seen with TV apps and
- * casting. An enforced session still present this long after the terminate
- * call is terminated again, a bounded number of times.
- */
-const TERMINATE_RETRY_AFTER_MS = 5 * 60 * 1000;
-const MAX_TERMINATE_ATTEMPTS = 3;
+import {
+  MAX_TERMINATE_ATTEMPTS,
+  dueRetryAttempt,
+  firstAttemptDetails,
+  notifyRuleFlagOnce,
+  recordRetryAttempt,
+  terminateWithNotify,
+} from "./terminate";
 
 /**
  * Match an open event to a live session. New events store
@@ -51,11 +49,7 @@ const findOpenEventForSession = (
 const terminationReasonOf = (message: string | undefined, limit: number): string =>
   message ? message.replace(/\$time/g, `${limit} minutes`) : `Stream paused for >${limit} minutes.`;
 
-/**
- * The session survived an earlier terminate. Events enforced before
- * enforcedAt existed count as one attempt made long ago, so a zombie left over
- * from an older version is retried on the next pass.
- */
+/** The session survived an earlier terminate: try again when a retry is due. */
 const retrySurvivingTermination = async (
   event: OpenRuleEvent,
   session: PlexSession,
@@ -65,26 +59,16 @@ const retrySurvivingTermination = async (
   message: string | undefined,
   limit: number
 ): Promise<void> => {
-  const d = event.details;
-  const attempts = typeof d.terminateAttempts === "number" ? d.terminateAttempts : 1;
-  const enforcedAt = typeof d.enforcedAt === "number" ? d.enforcedAt : 0;
-  if (attempts >= MAX_TERMINATE_ATTEMPTS || Date.now() - enforcedAt < TERMINATE_RETRY_AFTER_MS) return;
+  const attempt = dueRetryAttempt(event.details);
+  if (attempt === null) return;
 
+  const target = `${session.sessionId || session.sessionKey} for ${username}`;
   Logger.warn(
-    `[Enforcement] Rule "${instance.name}": session ${session.sessionId || session.sessionKey} for ${username} ` +
-      `survived termination — retrying (attempt ${attempts + 1}/${MAX_TERMINATE_ATTEMPTS})`
+    `[Enforcement] Rule "${instance.name}": session ${target} survived termination — ` +
+      `retrying (attempt ${attempt}/${MAX_TERMINATE_ATTEMPTS})`
   );
   await terminateWithNotify(session, serverConfigMap, instance, terminationReasonOf(message, limit), { notify: false });
-
-  const next = { ...d, enforcedAt: Date.now(), terminateAttempts: attempts + 1 };
-  updateRuleEventDetails(event.id, JSON.stringify(next));
-  event.details = next;
-  if (next.terminateAttempts >= MAX_TERMINATE_ATTEMPTS) {
-    Logger.warn(
-      `[Enforcement] Rule "${instance.name}": giving up on ${session.sessionId || session.sessionKey} for ${username} — ` +
-        `Plex accepted ${MAX_TERMINATE_ATTEMPTS} terminate calls but the client keeps the session alive`
-    );
-  }
+  recordRetryAttempt(event, attempt, instance.name, target);
 };
 
 export const enforcePausedStreams = async (
@@ -181,7 +165,7 @@ export const enforcePausedStreams = async (
           if (openEvent) {
             updateRuleEventDetails(
               openEvent.id,
-              JSON.stringify({ ...violationDetails, enforced: true, enforcedAt: Date.now(), terminateAttempts: 1 })
+              JSON.stringify({ ...violationDetails, ...firstAttemptDetails() })
             );
           }
         }

@@ -303,6 +303,39 @@ describe("kill_paused_streams — sessions that survive termination", () => {
   });
 });
 
+describe("max_concurrent_streams — streams that survive termination", () => {
+  const notifyMock = vi.mocked(sendRuleViolationNotification);
+
+  it("re-kills the excess once a retry is due, silently and a bounded number of times", async () => {
+    createRule("concurrent-r", "max_concurrent_streams", { limit: 1, enforce: true, kill_all: false, message: "" });
+    const s1 = makeSession({ serverId: SRV_A });
+    const s2 = makeSession({ serverId: SRV_B });
+    storeActive(s1, Date.now() - 2000);
+    storeActive(s2, Date.now() - 1000);
+
+    const t0 = Date.now();
+    const clock = vi.spyOn(Date, "now");
+    const pass = async (minutes: number) => {
+      clock.mockReturnValue(t0 + minutes * 60 * 1000);
+      await checkAndLogViolations([s1, s2]);
+    };
+
+    terminateMock.mockClear();
+    notifyMock.mockClear();
+    await pass(0); // kills the newer stream
+    await pass(1); // Plex lag: no retry yet
+    expect(terminateMock).toHaveBeenCalledTimes(1);
+
+    await pass(6); // still both alive -> attempt 2
+    await pass(12); // attempt 3
+    await pass(30); // cap reached
+    clock.mockRestore();
+
+    expect(terminateMock).toHaveBeenCalledTimes(3);
+    expect(notifyMock).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("rule violation notifications", () => {
   const notifyMock = vi.mocked(sendRuleViolationNotification);
 

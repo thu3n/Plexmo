@@ -6,6 +6,44 @@ import type { PersistedRuleInstance } from "../types";
 import { updateRuleEventDetails } from "../rules-assignments";
 import type { OpenRuleEvent } from "./context";
 
+/**
+ * Plex can accept a terminate (200, or 404 which we treat as "already gone")
+ * while the client keeps the session alive — seen with TV apps and casting.
+ * A session still present this long after an enforced terminate is
+ * terminated again, a bounded number of times. Shared by every rule type that
+ * terminates.
+ */
+export const TERMINATE_RETRY_AFTER_MS = 5 * 60 * 1000;
+export const MAX_TERMINATE_ATTEMPTS = 3;
+
+/** Details an enforced rule event carries for the retry bookkeeping. */
+export const firstAttemptDetails = (now: number = Date.now()) => ({ enforced: true, enforcedAt: now, terminateAttempts: 1 });
+
+/**
+ * Attempt number of the NEXT retry, or null when none is due yet / the budget
+ * is spent. Events enforced before enforcedAt existed count as one attempt made
+ * long ago, so a zombie left over from an older version is retried promptly.
+ */
+export const dueRetryAttempt = (details: Record<string, unknown>, now: number = Date.now()): number | null => {
+  const attempts = typeof details.terminateAttempts === "number" ? details.terminateAttempts : 1;
+  const enforcedAt = typeof details.enforcedAt === "number" ? details.enforcedAt : 0;
+  if (attempts >= MAX_TERMINATE_ATTEMPTS || now - enforcedAt < TERMINATE_RETRY_AFTER_MS) return null;
+  return attempts + 1;
+};
+
+/** Record a retry on the event; logs once the budget is spent. */
+export const recordRetryAttempt = (event: OpenRuleEvent, attempt: number, ruleName: string, target: string): void => {
+  const next = { ...event.details, enforcedAt: Date.now(), terminateAttempts: attempt };
+  updateRuleEventDetails(event.id, JSON.stringify(next));
+  event.details = next;
+  if (attempt >= MAX_TERMINATE_ATTEMPTS) {
+    Logger.warn(
+      `[Enforcement] Rule "${ruleName}": giving up on ${target} — ` +
+        `Plex accepted ${MAX_TERMINATE_ATTEMPTS} terminate calls but the client keeps the session alive`
+    );
+  }
+};
+
 /** The rule's own webhook selection; the single-id field predates the multi-select. */
 const ruleWebhookIds = (instance: PersistedRuleInstance): string[] =>
   instance.discordWebhookIds?.length
