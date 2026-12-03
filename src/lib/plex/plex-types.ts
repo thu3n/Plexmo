@@ -178,6 +178,8 @@ export type PlexSession = {
   subtitle?: string;
   /** Position stood still during the last sync interval although Plex reports the stream active. Set by the dashboard API. */
   stalled?: boolean;
+  /** Epoch ms the session paused (Plexmo's own tracking). Set by the dashboard API. */
+  pausedSince?: number;
   parentIndex?: string | number;
   index?: string | number;
   user: string;

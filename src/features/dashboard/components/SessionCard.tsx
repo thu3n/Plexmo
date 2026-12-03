@@ -6,7 +6,7 @@ import { memo, useState } from "react";
 import Link from "next/link";
 import { getPlayerIcon } from "@/features/history/components/HistoryHelpers";
 import { stateColor } from "../utils/sessionUtils";
-import { SessionElapsedTime, SessionProgressBar } from "./SessionProgress";
+import { SessionElapsedTime, SessionPausedFor, SessionProgressBar } from "./SessionProgress";
 import { SessionDetailRows } from "./SessionDetailRows";
 import { useSessionActions } from "../hooks/useSessionActions";
 
@@ -23,6 +23,8 @@ const SessionCardInner = ({ session, serverColor, isLimitExceeded }: { session: 
     const barColor = serverColor || "#f59e0b";
     // A frozen client often keeps reporting "playing"; the sync flags it.
     const isStalled = session.state === "buffering" || (session.state === "playing" && session.stalled === true);
+    // A frozen client must not look like it is advancing: stop the local ticker.
+    const tickerState = isStalled ? "buffering" : session.state;
     const isTV = /^(S\d+|\d+x\d+)/.test(session.subtitle || "") || /^S\d+ E\d+$/.test(session.subtitle || "");
 
     // Stop Stream State
@@ -165,7 +167,10 @@ const SessionCardInner = ({ session, serverColor, isLimitExceeded }: { session: 
                                         <svg className="h-3 w-3" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
                                     )}
                                 </span>
-                                <SessionElapsedTime viewOffset={session.viewOffset} duration={session.duration} state={session.state} />
+                                <SessionElapsedTime viewOffset={session.viewOffset} duration={session.duration} state={tickerState} />
+                                {session.state === "paused" && session.pausedSince !== undefined && (
+                                    <SessionPausedFor pausedSince={session.pausedSince} />
+                                )}
                             </span>
                         </div>
                     </div>
@@ -177,7 +182,7 @@ const SessionCardInner = ({ session, serverColor, isLimitExceeded }: { session: 
             <SessionProgressBar
                 viewOffset={session.viewOffset}
                 duration={session.duration}
-                state={session.state}
+                state={tickerState}
                 color={barColor}
                 className="relative h-1"
             />

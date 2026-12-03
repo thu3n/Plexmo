@@ -12,11 +12,23 @@ import {
   type CachedServerSnapshot,
 } from "@/lib/dashboard-cache";
 import { isStalled } from "@/lib/history/stall-tracker";
+import { pausedSinceByKey } from "@/lib/history/active-facts";
 import type { PlexSession } from "@/lib/plex";
 
-/** Mark sessions that froze while Plex still reports them active (Plex itself says "playing"). */
-const withStallFlags = (sessions: PlexSession[]): PlexSession[] =>
-  sessions.map((session) => (isStalled(session.id) ? { ...session, stalled: true } : session));
+/**
+ * Facts Plexmo tracks that Plex does not report: a client frozen while Plex
+ * still says "playing", and how long a paused session has been paused (what
+ * a kill-paused rule measures).
+ */
+const withLiveFacts = (sessions: PlexSession[]): PlexSession[] => {
+  const pausedSince = pausedSinceByKey();
+  return sessions.map((session) => {
+    const stalled = isStalled(session.id);
+    const since = session.state === "paused" ? pausedSince.get(session.id) : undefined;
+    if (!stalled && since === undefined) return session;
+    return { ...session, ...(stalled && { stalled: true }), ...(since !== undefined && { pausedSince: since }) };
+  });
+};
 
 // How long to honour a cached failure before allowing another live prime attempt.
 // Cron retries every 60s in the background regardless; this just protects
@@ -94,7 +106,7 @@ export async function GET(request: Request) {
 
       return NextResponse.json(
         {
-          sessions: withStallFlags(snapshot.sessions),
+          sessions: withLiveFacts(snapshot.sessions),
           summary: snapshot.summary,
           updatedAt: new Date(snapshot.cachedAt).toISOString(),
           appName: snapshot.appName,
@@ -143,7 +155,7 @@ export async function GET(request: Request) {
       .map((r) => r.value);
 
     const aggregated = {
-      sessions: withStallFlags(snapshots.flatMap((s) => s.sessions)),
+      sessions: withLiveFacts(snapshots.flatMap((s) => s.sessions)),
       summary: snapshots.reduce(
         (acc, s) => ({
           active: acc.active + s.summary.active,

@@ -59,6 +59,31 @@ export function SessionProgressBar({
     );
 }
 
+const PAUSE_TICK_MS = 30_000;
+const MS_PER_MINUTE = 60_000;
+const MINUTES_PER_HOUR = 60;
+
+const formatPausedFor = (ms: number): string => {
+    const minutes = Math.max(0, Math.floor(ms / MS_PER_MINUTE));
+    const hours = Math.floor(minutes / MINUTES_PER_HOUR);
+    return hours > 0 ? `${hours}h ${minutes % MINUTES_PER_HOUR}m` : `${minutes}m`;
+};
+
+/** "paused 1h 12m" — how long a paused session has sat, as a kill-paused rule sees it. */
+export function SessionPausedFor({ pausedSince }: { pausedSince: number }) {
+    const [now, setNow] = useState(() => Date.now());
+    useEffect(() => {
+        const interval = setInterval(() => setNow(Date.now()), PAUSE_TICK_MS);
+        return () => clearInterval(interval);
+    }, []);
+    const label = formatPausedFor(now - pausedSince);
+    return (
+        <span className="text-amber-400/80" title={`Paused for ${label}`}>
+            · {label}
+        </span>
+    );
+}
+
 /** "elapsed / total" footer text, ticking in step with the bar. */
 export function SessionElapsedTime({
     viewOffset,
