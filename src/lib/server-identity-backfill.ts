@@ -102,7 +102,7 @@ function mergeDuplicateServer(server: ServerRow, duplicate: ServerRow): void {
     db.prepare("DELETE FROM user_activity_summary WHERE serverId IN (?, ?)").run(older.id, newer.id);
     db.prepare(
       `INSERT INTO user_activity_summary (accountId, serverId, total_count, total_duration, last_played_at, updated_at)
-       SELECT userId, serverId, COUNT(*), SUM(duration), MAX(stopTime), ?
+       SELECT userId, serverId, COUNT(*), SUM(COALESCE(play_duration, duration)), MAX(stopTime), ?
        FROM activity_history WHERE serverId = ?
        GROUP BY userId, serverId`
     ).run(Date.now(), older.id);

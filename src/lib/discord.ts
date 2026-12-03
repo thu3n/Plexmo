@@ -3,6 +3,7 @@ import type { HistoryEntry } from "./history/types";
 import { db } from "./db";
 import type { TemplateVars } from "@/features/notifications/lib/events";
 import { dispatchNotification, type EmbedField } from "./notifications/dispatch";
+import { playDurationOf } from "./history/session-facts";
 
 /**
  * Event-specific Discord senders. Each maps its domain object to template
@@ -55,7 +56,8 @@ export const sendSessionStopNotification = async (entry: HistoryEntry) => {
         title: entry.subtitle ? `${entry.title} - ${entry.subtitle}` : entry.title,
         server: serverNameStmt.get(entry.serverId)?.name,
         player: entry.device,
-        duration: formatMinutes(entry.duration / SECONDS_PER_MINUTE),
+        // Watch time, matching history and stats: pauses and stalls excluded.
+        duration: formatMinutes(playDurationOf(entry.duration, entry.pausedCounter, entry.bufferCounter) / SECONDS_PER_MINUTE),
     };
     await dispatchNotification("stop", vars, [
         { name: "Duration", value: vars.duration!, inline: true },
