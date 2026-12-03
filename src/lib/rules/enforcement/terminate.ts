@@ -45,13 +45,15 @@ export const notifyRuleFlagOnce = async (
 
 /**
  * Terminate one session and fan out the rule's Discord notifications.
- * Returns true only when the Plex terminate call succeeded.
+ * Returns true only when the Plex terminate call succeeded. `notify: false`
+ * is for retries of a termination that was already announced.
  */
 export const terminateWithNotify = async (
   session: PlexSession,
   serverConfigMap: Map<string, PlexServerConfig>,
   instance: PersistedRuleInstance,
-  reason: string
+  reason: string,
+  { notify = true }: { notify?: boolean } = {}
 ): Promise<boolean> => {
   const serverConfig = session.serverId ? serverConfigMap.get(session.serverId) : undefined;
   // Plex's terminate endpoint takes the Session.id (or sessionKey) — never a media key.
@@ -71,7 +73,7 @@ export const terminateWithNotify = async (
     return false;
   }
 
-  await notifyRuleViolation(session, instance, reason);
+  if (notify) await notifyRuleViolation(session, instance, reason);
 
   return true;
 };

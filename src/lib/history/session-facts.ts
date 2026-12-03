@@ -133,6 +133,9 @@ export const extractSessionFacts = (meta_json: string | null | undefined): Sessi
   };
 };
 
-/** Wallclock duration minus accumulated pause time = actual play time (seconds). */
-export const playDurationOf = (durationSeconds: number, pausedCounter: number | null | undefined): number =>
-  Math.max(0, durationSeconds - (pausedCounter ?? 0));
+/** Wallclock duration minus pause and stall time = actual play time (seconds). */
+export const playDurationOf = (
+  durationSeconds: number,
+  pausedCounter: number | null | undefined,
+  bufferCounter?: number | null
+): number => Math.max(0, durationSeconds - (pausedCounter ?? 0) - (bufferCounter ?? 0));

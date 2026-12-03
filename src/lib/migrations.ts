@@ -877,6 +877,41 @@ export const migrations: Migration[] = [
       `);
     },
   },
+  {
+    // Stalled playback (state "buffering", or "playing" with a frozen
+    // viewOffset) used to count as watch time — a client stuck buffering for
+    // 18 minutes logged 18 minutes played. bufferCounter tracks those seconds
+    // so play_duration = duration - pausedCounter - bufferCounter.
+    // lastViewOffset is the previous heartbeat's position, used to spot a
+    // frozen "playing" client.
+    version: 20,
+    name: "buffer_counter",
+    up: (db) => {
+      db.exec(`
+        ALTER TABLE active_sessions ADD COLUMN bufferCounter INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE active_sessions ADD COLUMN lastViewOffset INTEGER;
+        ALTER TABLE activity_history ADD COLUMN bufferCounter INTEGER;
+      `);
+
+      // Historic correction, only where it is provably safe: a live-captured
+      // session whose final state was "buffering" cannot have played longer
+      // than its final position (even starting from 0). The excess is stall
+      // time. Sessions ending in other states are left alone — a rewind makes
+      // play time legitimately exceed the final position. Imports are skipped
+      // (their meta has no live state).
+      db.exec(`
+        UPDATE activity_history
+        SET bufferCounter = play_duration - view_offset_ms / 1000,
+            play_duration = view_offset_ms / 1000
+        WHERE importSource IS NULL
+          AND meta_json IS NOT NULL AND json_valid(meta_json)
+          AND json_extract(meta_json, '$.state') = 'buffering'
+          AND view_offset_ms IS NOT NULL
+          AND play_duration IS NOT NULL
+          AND play_duration > view_offset_ms / 1000;
+      `);
+    },
+  },
 ];
 
 /** Highest schema version this build knows — a fully migrated DB sits here. */

@@ -100,7 +100,7 @@ export default function EnforcementForm({ formData, setFormData }: EnforcementFo
                             placeholder="Stream paused for too long"
                         />
                         <p className="text-xs text-white/40 mt-1.5">
-                            You can use <code className="px-1.5 py-0.5 bg-white/10 rounded text-amber-400">$time</code> to show the configured pause duration (e.g. &ldquo;3 minuter&rdquo;)
+                            You can use <code className="px-1.5 py-0.5 bg-white/10 rounded text-amber-400">$time</code> to show the configured pause duration (e.g. &ldquo;3 minutes&rdquo;)
                         </p>
                     </div>
                 </motion.div>

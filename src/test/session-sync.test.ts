@@ -151,6 +151,29 @@ describe("session sync keyed on (serverId, sessionKey)", () => {
     expect(historyCount()).toBe(1);
   });
 
+  it("does not count a client frozen in buffering as watch time", () => {
+    const t0 = Date.now();
+    const clock = vi.spyOn(Date, "now");
+    const at = (seconds: number, overrides: Partial<PlexSession>) => {
+      clock.mockReturnValue(t0 + seconds * 1000);
+      syncHistory(SRV_A, [makeSession({ sessionKey: "60", ratingKey: "900", ...overrides })]);
+    };
+
+    at(0, { viewOffset: WATCHED_MS });
+    at(60, { viewOffset: WATCHED_MS + 60_000 }); // healthy minute
+    at(120, { viewOffset: WATCHED_MS + 60_000, state: "buffering" }); // frozen
+    at(180, { viewOffset: WATCHED_MS + 60_000, state: "playing" }); // still frozen, says playing
+    clock.mockReturnValue(t0 + 190_000);
+    syncHistory(SRV_A, []);
+    clock.mockRestore();
+
+    const row = db
+      .prepare("SELECT duration, bufferCounter, play_duration FROM activity_history WHERE ratingKey = '900'")
+      .get() as { duration: number; bufferCounter: number; play_duration: number };
+    expect(row.bufferCounter).toBe(120);
+    expect(row.play_duration).toBe(row.duration - 120);
+  });
+
   it("logs sequential playback (same stream key, new content) as separate history rows", () => {
     const first = makeSession({ sessionKey: "50", ratingKey: "111", title: "Episode 1" });
     syncHistory(SRV_A, [first]);

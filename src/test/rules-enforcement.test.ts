@@ -271,6 +271,38 @@ describe("kill_paused_streams — per-stream identity", () => {
   });
 });
 
+describe("kill_paused_streams — sessions that survive termination", () => {
+  const notifyMock = vi.mocked(sendRuleViolationNotification);
+
+  it("re-terminates a paused session Plex did not drop, silently and a bounded number of times", async () => {
+    createRule("paused-r", "kill_paused_streams", { limit: 120, enforce: true, kill_all: false, message: "" });
+    const zombie = makeSession({ serverId: SRV_A, state: "paused" });
+    storeActive(zombie, Date.now() - 13 * 60 * 60 * 1000, Date.now() - 12 * 60 * 60 * 1000);
+
+    const t0 = Date.now();
+    const clock = vi.spyOn(Date, "now");
+    const pass = async (minutes: number) => {
+      clock.mockReturnValue(t0 + minutes * 60 * 1000);
+      await checkAndLogViolations([zombie]);
+    };
+
+    terminateMock.mockClear();
+    notifyMock.mockClear();
+    await pass(0); // first enforcement
+    await pass(1); // too soon to retry
+    expect(terminateMock).toHaveBeenCalledTimes(1);
+
+    await pass(6); // still alive -> attempt 2
+    await pass(12); // attempt 3
+    await pass(18); // cap reached
+    await pass(60);
+    clock.mockRestore();
+
+    expect(terminateMock).toHaveBeenCalledTimes(3);
+    expect(notifyMock).toHaveBeenCalledTimes(1); // retries do not re-announce
+  });
+});
+
 describe("rule violation notifications", () => {
   const notifyMock = vi.mocked(sendRuleViolationNotification);
 

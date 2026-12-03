@@ -17,6 +17,39 @@ const STARTUP_GRACE_SECONDS = 120;
 /** Window used to guard live flushes against double-logging around restarts. */
 const FLUSH_DEDUP_WINDOW_MS = 120 * 1000;
 
+/** An interval whose position advanced less than this share of wall time is a stall. */
+const STALL_PROGRESS_RATIO = 0.5;
+
+/**
+ * Seconds of a heartbeat interval that were stalled — not watch time. Plex Web
+ * keeps reporting "playing" (or "buffering") while frozen, so the position is
+ * the ground truth: wall time the position did not cover is stall time. Small
+ * shortfalls are ignored (clients report their position every ~10s, so a
+ * healthy stream lags the 60s poll a little). Intervals that end or start
+ * paused belong to the pause counter; a backward seek is not a stall.
+ */
+export const stalledSecondsOf = (
+  state: string | undefined,
+  previousState: string | null,
+  elapsedSeconds: number,
+  viewOffset: number | null,
+  lastViewOffset: number | null
+): number => {
+  if (elapsedSeconds <= 0 || state === "paused" || previousState === "paused") return 0;
+  if (viewOffset === null || lastViewOffset === null) {
+    return state === "buffering" ? elapsedSeconds : 0;
+  }
+  const progressSeconds = (viewOffset - lastViewOffset) / 1000;
+  if (progressSeconds < 0) return 0;
+  if (progressSeconds >= elapsedSeconds * STALL_PROGRESS_RATIO) return 0;
+  return Math.round(elapsedSeconds - progressSeconds);
+};
+
+const viewOffsetOf = (session: PlexSession): number | null => {
+  const offset = Number(session.viewOffset);
+  return session.viewOffset !== undefined && Number.isFinite(offset) ? offset : null;
+};
+
 const getActiveByServer = db.prepare<{ serverId: string }, ActiveSessionRow>(`
   SELECT * FROM active_sessions WHERE serverId = @serverId
 `);
@@ -25,18 +58,19 @@ const insertActive = db.prepare(`
   INSERT OR REPLACE INTO active_sessions (
     serverId, sessionKey, plexSessionId, userId, user, title, subtitle, ratingKey, mediaId,
     startTime, lastSeen, state, platform, device, ip, meta_json, pausedCounter, pausedSince,
-    plex_guid, imdb_id, tmdb_id, tvdb_id
+    bufferCounter, lastViewOffset, plex_guid, imdb_id, tmdb_id, tvdb_id
   ) VALUES (
     @serverId, @sessionKey, @plexSessionId, @userId, @user, @title, @subtitle, @ratingKey, @mediaId,
     @startTime, @lastSeen, @state, @platform, @device, @ip, @meta_json, @pausedCounter, @pausedSince,
-    @plex_guid, @imdb_id, @tmdb_id, @tvdb_id
+    @bufferCounter, @lastViewOffset, @plex_guid, @imdb_id, @tmdb_id, @tvdb_id
   )
 `);
 
 const updateActive = db.prepare(`
   UPDATE active_sessions
   SET lastSeen = @lastSeen, state = @state, meta_json = @meta_json,
-      pausedCounter = @pausedCounter, pausedSince = @pausedSince
+      pausedCounter = @pausedCounter, pausedSince = @pausedSince,
+      bufferCounter = @bufferCounter, lastViewOffset = @lastViewOffset
   WHERE serverId = @serverId AND sessionKey = @sessionKey
 `);
 
@@ -119,6 +153,7 @@ const closeStoredSession = (stored: ActiveSessionRow, now: number): HistoryEntry
     ip: stored.ip || undefined,
     meta_json: stored.meta_json || undefined,
     pausedCounter: stored.pausedCounter,
+    bufferCounter: stored.bufferCounter,
     plex_guid: stored.plex_guid || undefined,
     imdb_id: stored.imdb_id || undefined,
     tmdb_id: stored.tmdb_id || undefined,
@@ -159,15 +194,22 @@ export const syncHistory = (server: PlexServerConfig, currentSessions: PlexSessi
       // Update heartbeat
       let pausedCounter = existing.pausedCounter;
       let pausedSince = existing.pausedSince;
+      let bufferCounter = existing.bufferCounter ?? 0;
+      const elapsed = Math.max(0, Math.round((now - existing.lastSeen) / 1000));
+      const viewOffset = viewOffsetOf(session);
 
       if (isPaused) {
         if (!pausedSince) pausedSince = now;
-        const elapsed = (now - existing.lastSeen) / 1000;
-        if (elapsed > 0) {
-          pausedCounter += Math.round(elapsed);
-        }
+        pausedCounter += elapsed;
       } else {
         pausedSince = null;
+        bufferCounter += stalledSecondsOf(
+          session.state,
+          existing.state,
+          elapsed,
+          viewOffset,
+          existing.lastViewOffset
+        );
       }
 
       updateActive.run({
@@ -178,6 +220,8 @@ export const syncHistory = (server: PlexServerConfig, currentSessions: PlexSessi
         meta_json: JSON.stringify(session),
         pausedCounter,
         pausedSince,
+        bufferCounter,
+        lastViewOffset: viewOffset,
       });
     } else {
       // New session started
@@ -222,6 +266,8 @@ export const syncHistory = (server: PlexServerConfig, currentSessions: PlexSessi
         meta_json: JSON.stringify(session),
         pausedCounter: 0,
         pausedSince: isPaused ? now : null,
+        bufferCounter: 0,
+        lastViewOffset: viewOffsetOf(session),
         plex_guid: guids.plexGuid ?? null,
         imdb_id: guids.imdbId ?? null,
         tmdb_id: guids.tmdbId ?? null,

@@ -84,6 +84,10 @@ export interface ActiveSessionRow {
   meta_json: string | null;
   pausedCounter: number;
   pausedSince: number | null;
+  /** Seconds stalled (buffering, or playing with a frozen position) — not watch time. */
+  bufferCounter: number;
+  /** viewOffset (ms) at the previous heartbeat; NULL before the first one. */
+  lastViewOffset: number | null;
   plex_guid: string | null;
   imdb_id: string | null;
   tmdb_id: string | null;

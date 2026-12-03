@@ -19,6 +19,8 @@ export type HistoryEntry = {
    *  meta_json thumb, whose ratingKey Plex may have reassigned since. */
   freshThumb?: string | null;
   pausedCounter: number;
+  /** Seconds stalled (buffering / frozen position); NULL on rows logged before v20. */
+  bufferCounter?: number | null;
   thumb?: string;
   parentThumb?: string;
   plex_guid?: string;
