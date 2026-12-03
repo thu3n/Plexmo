@@ -8,6 +8,17 @@ export type StreamRule = {
     excludeSameIp: boolean;
 };
 
+/** Subset of a GET /api/rules/instances row this hook reads. */
+type RuleInstanceSummary = {
+    id: string;
+    type: string;
+    enabled: boolean;
+    settings: { limit: number | string; enforce: boolean; exclude_same_ip?: boolean };
+};
+
+/** Subset of a rule-users row this hook reads. */
+type RuleUserSummary = { username: string; enabled: boolean };
+
 export const useRuleEnforcement = (sessions: PlexSession[]) => {
     const [maxStreamRule, setMaxStreamRule] = useState<StreamRule>({
         value: 0,
@@ -22,12 +33,12 @@ export const useRuleEnforcement = (sessions: PlexSession[]) => {
             try {
                 const rulesRes = await fetch("/api/rules/instances");
                 if (rulesRes.ok) {
-                    const rules = await rulesRes.json();
-                    const limitRule = rules.find((r: any) => r.type === "max_concurrent_streams");
+                    const rules: RuleInstanceSummary[] = await rulesRes.json();
+                    const limitRule = rules.find((r) => r.type === "max_concurrent_streams");
 
                     if (limitRule) {
                         setMaxStreamRule({
-                            value: parseInt(limitRule.settings.limit, 10),
+                            value: parseInt(String(limitRule.settings.limit), 10),
                             enabled: limitRule.enabled,
                             enforce: limitRule.settings.enforce,
                             excludeSameIp: limitRule.settings.exclude_same_ip || false
@@ -38,13 +49,13 @@ export const useRuleEnforcement = (sessions: PlexSession[]) => {
                         if (!usersRes.ok) {
                             const legacyUsersRes = await fetch("/api/rules/max_concurrent_streams/users");
                             if (legacyUsersRes.ok) {
-                                const users = await legacyUsersRes.json();
-                                const enabledUsernames = new Set<string>(users.filter((u: any) => u.enabled).map((u: any) => u.username));
+                                const users: RuleUserSummary[] = await legacyUsersRes.json();
+                                const enabledUsernames = new Set<string>(users.filter((u) => u.enabled).map((u) => u.username));
                                 setRuleUsers(enabledUsernames);
                             }
                         } else {
-                            const users = await usersRes.json();
-                            const enabledUsernames = new Set<string>(users.filter((u: any) => u.enabled).map((u: any) => u.username));
+                            const users: RuleUserSummary[] = await usersRes.json();
+                            const enabledUsernames = new Set<string>(users.filter((u) => u.enabled).map((u) => u.username));
                             setRuleUsers(enabledUsernames);
                         }
                     }

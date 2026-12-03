@@ -16,6 +16,8 @@ import {
     buildCompatibleEntry,
     type SeriesMeta,
     type MovieMeta,
+    type TautulliApiResponse,
+    type TautulliHistoryApiRow,
 } from "@/lib/tautulli-client";
 import { resolveTautulliApiBase, tautulliApiUrl, tautulliFetch } from "@/lib/tautulli-url";
 import { findExistingImported, enrichExistingRow } from "@/lib/tautulli-enrich";
@@ -60,8 +62,8 @@ export async function runTautulliImport(jobId: string, opts: TautulliImportOptio
                 const res2 = await tautulliFetch(apiUrl, apiKey, { cmd: "get_servers_info" });
                 if (!res2.ok) throw new Error(`API Error ${res2.status}`);
             }
-        } catch (e: any) {
-            updateJob(jobId, { status: 'failed', message: `Connection Failed: ${e.message}` });
+        } catch (e) {
+            updateJob(jobId, { status: 'failed', message: `Connection Failed: ${(e as Error).message}` });
             return;
         }
 
@@ -161,7 +163,7 @@ export async function runTautulliImport(jobId: string, opts: TautulliImportOptio
                         grouping: 0,
                     });
 
-                    let histJson: any = null;
+                    let histJson: TautulliApiResponse<{ data?: TautulliHistoryApiRow[] }> | null = null;
                     let fetchSuccess = false;
 
                     // Retry Logic (10 Attempts)
@@ -207,13 +209,13 @@ export async function runTautulliImport(jobId: string, opts: TautulliImportOptio
                             } else {
                                 throw new Error(histJson?.response?.message || "API Error: No Success Result");
                             }
-                        } catch (e: any) {
+                        } catch (e) {
                             const errString = String(e);
                             const isNetworkError = errString.includes("ECONNRESET") || errString.includes("ETIMEDOUT") || errString.includes("AbortError") || errString.includes("fetch failed");
 
                             // Strict Network Error Handling: Reduce Batch Size immediately
                             if (isNetworkError && currentBatchSize > 200) {
-                                Logger.warn(`Network Instability (${e.message}) at offset ${start}. Reducing batch size to 200 and retrying.`);
+                                Logger.warn(`Network Instability (${(e as Error).message}) at offset ${start}. Reducing batch size to 200 and retrying.`);
                                 currentBatchSize = 200;
                                 fetchSuccess = false;
                                 break; // Break retry loop to restart 'while' loop with new smaller batch size
@@ -221,7 +223,7 @@ export async function runTautulliImport(jobId: string, opts: TautulliImportOptio
 
                             // Turbo Mode: fixed 100ms delay for retries
                             const delay = isNetworkError ? 1000 : 100; // Wait longer for network issues
-                            const errorMsg = `Batch attempt ${attempt}/10 failed for ${serverName} at ${start} (batch size ${currentBatchSize}): ${e.message}`;
+                            const errorMsg = `Batch attempt ${attempt}/10 failed for ${serverName} at ${start} (batch size ${currentBatchSize}): ${(e as Error).message}`;
                             Logger.warn(errorMsg);
 
                             if (attempt > 2) {
@@ -249,7 +251,7 @@ export async function runTautulliImport(jobId: string, opts: TautulliImportOptio
                         continue;
                     }
 
-                    const records = histJson.response?.data?.data;
+                    const records = histJson!.response?.data?.data;
 
                     if (!records || !Array.isArray(records) || records.length === 0) {
                         keepFetchingServer = false;
@@ -262,7 +264,7 @@ export async function runTautulliImport(jobId: string, opts: TautulliImportOptio
                     const neededKeys = new Set<string>();
                     const neededMovieKeys = new Set<string>();
 
-                    records.forEach((r: any) => {
+                    records.forEach((r) => {
                         if (r.media_type === 'episode' && r.grandparent_rating_key && !seriesMetaCache.has(String(r.grandparent_rating_key))) {
                             neededKeys.add(String(r.grandparent_rating_key));
                         }
@@ -282,13 +284,13 @@ export async function runTautulliImport(jobId: string, opts: TautulliImportOptio
                     // get_history can't deliver these in bulk; get_stream_data can
                     // per row (~8ms on-box). Skip live rows (null id).
                     const rowIds: (string | number)[] = records
-                        .map((r: any) => r.row_id || r.id)
+                        .map((r) => r.row_id || r.id)
                         .filter((id: unknown): id is string | number => id !== null && id !== undefined);
                     updateJob(jobId, { message: `Fetching stream details for ${rowIds.length} rows (${serverName})...` });
                     const streamDataMap = await fetchStreamDataBatch(apiUrl, apiKey, rowIds);
 
                     // Process Batch in Transaction
-                    const processBatch = withTransaction((entries: any[]) => {
+                    const processBatch = withTransaction((entries: TautulliHistoryApiRow[]) => {
                         for (const row of entries) {
                             try {
                                 // Skip entries with no stopped time (ongoing/incomplete)
@@ -467,7 +469,7 @@ export async function runTautulliImport(jobId: string, opts: TautulliImportOptio
                     Logger.warn(`Server ${serverName}: Expected ${serverTotal}, processed ${serverItemsProcessed}. Added ${unprocessed} to failed count.`);
                 }
 
-            } catch (err: any) {
+            } catch (err) {
                 Logger.error(`Error importing server ${sourceId}`, err);
                 const unprocessed = serverTotal - (serverItemsProcessed || 0);
                 if (unprocessed > 0) {
@@ -493,8 +495,8 @@ export async function runTautulliImport(jobId: string, opts: TautulliImportOptio
             message: `Import Completed. Imported: ${totalImported}. Enriched in place: ${totalEnriched}. Skipped: ${skippedCount} (Duplicates/Invalid/Long). Failed: ${failedCount}.${debugMsg}`
         });
 
-    } catch (err: any) {
+    } catch (err) {
         Logger.error("Background Job Failed:", err);
-        updateJob(jobId, { status: 'failed', message: err.message || "Unknown Error" });
+        updateJob(jobId, { status: 'failed', message: (err as Error).message || "Unknown Error" });
     }
 }

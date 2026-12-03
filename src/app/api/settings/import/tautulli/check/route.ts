@@ -2,11 +2,22 @@ import { NextResponse } from "next/server";
 import { requireOwner } from "@/lib/auth-guard";
 import { resolveTautulliApiBase, tautulliFetch } from "@/lib/tautulli-url";
 import { Logger } from "@/lib/logger";
+import type { TautulliServerInfoRow, TautulliServerNameRow } from "@/lib/tautulli-client";
 
 /** Highest Tautulli server_id the ghost scan probes for orphaned history. */
 const MAX_GHOST_SERVER_ID = 20;
 /** Concurrency cap so one check can't open 20 sockets against a foreign host at once. */
 const GHOST_SCAN_CONCURRENCY = 4;
+
+/** Normalized server option returned to the import wizard. */
+type CheckedServer = {
+    id: string;
+    name: string;
+    identifier: string | null;
+    type: "standard" | "fork" | "ghost";
+    /** Value the import passes back as the Tautulli server selector. */
+    param: string | number;
+};
 
 type GhostServer = {
     id: string;
@@ -62,7 +73,7 @@ export async function POST(request: Request) {
         }
 
         // Strategy 1: Standard Tautulli (get_servers_info)
-        let servers: any[] = [];
+        let servers: CheckedServer[] = [];
 
         try {
             const serversRes = await tautulliFetch(apiUrl, apiKey, { cmd: "get_servers_info" });
@@ -76,7 +87,7 @@ export async function POST(request: Request) {
                     if (rawData && Object.keys(rawData).length > 0) {
                         const serverList = Array.isArray(rawData) ? rawData : [rawData];
 
-                        servers = serverList.map((s: any) => ({
+                        servers = serverList.map((s: TautulliServerInfoRow & { machine_identifier: string }) => ({
                             id: s.machine_identifier,
                             name: s.name,
                             identifier: s.machine_identifier,
@@ -101,7 +112,7 @@ export async function POST(request: Request) {
                         const rawData = data.response.data;
                         // Fork returns array of { server_id, pms_name }
                         if (Array.isArray(rawData) && rawData.length > 0) {
-                            servers = rawData.map((s: any) => ({
+                            servers = rawData.map((s: TautulliServerNameRow) => ({
                                 id: s.server_id.toString(),
                                 name: s.pms_name,
                                 identifier: null,

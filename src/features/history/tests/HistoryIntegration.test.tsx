@@ -21,7 +21,7 @@ vi.mock("@/components/LanguageContext", () => ({
 }));
 
 vi.mock("@/components/BundlingHelpers", () => ({
-    bundleHistoryEntries: (entries: any[]) => entries.map(e => ({ type: 'single', entry: e, subEntries: [] }))
+    bundleHistoryEntries: (entries: HistoryEntry[]) => entries.map(e => ({ type: 'single', entry: e, subEntries: [] }))
 }));
 
 // Mock Data

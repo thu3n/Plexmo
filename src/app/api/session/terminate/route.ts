@@ -54,10 +54,10 @@ export async function POST(request: Request) {
         }
 
         return NextResponse.json({ success: true, message: "Session terminated" });
-    } catch (error: any) {
+    } catch (error) {
         Logger.error("Terminate API Error:", error);
         return NextResponse.json(
-            { error: error.message || "Failed to terminate session" },
+            { error: (error as Error).message || "Failed to terminate session" },
             { status: 500 }
         );
     }

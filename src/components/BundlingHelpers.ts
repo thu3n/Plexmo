@@ -2,15 +2,15 @@ import { HistoryEntry } from "@/lib/history";
 
 export interface BundleResult {
     type: 'bundle' | 'single';
-    entry: any; // Using any for compatibility with existing code where explicit types might vary
-    subEntries: any[];
+    entry: HistoryEntry;
+    subEntries: HistoryEntry[];
 }
 
-export function bundleHistoryEntries(entries: any[], options: { skipItemCheck?: boolean } = {}): BundleResult[] {
+export function bundleHistoryEntries(entries: HistoryEntry[], options: { skipItemCheck?: boolean } = {}): BundleResult[] {
     const bundles: BundleResult[] = [];
     if (!entries.length) return bundles;
 
-    let currentBundle: any[] = [entries[0]];
+    let currentBundle: HistoryEntry[] = [entries[0]];
 
     for (let i = 1; i < entries.length; i++) {
         const prev = currentBundle[0];

@@ -1,5 +1,6 @@
 import { Logger } from "@/lib/logger";
 import { tautulliFetch } from "@/lib/tautulli-url";
+import type { TautulliFullEntry } from "@/lib/tautulli-mapper";
 
 // Stateless Tautulli API v2 fetch helpers extracted from the import orchestrator.
 // Each takes the resolved `${url}/api/v2` base + apiKey and returns parsed data;
@@ -8,6 +9,55 @@ import { tautulliFetch } from "@/lib/tautulli-url";
 
 export type SeriesMeta = { year?: number; guid?: string; imdb?: string; tmdb?: string; tvdb?: string };
 export type MovieMeta = { guid?: string; imdb?: string; tmdb?: string };
+
+/** Envelope every Tautulli API v2 command wraps its payload in. */
+export type TautulliApiResponse<T> = {
+    response?: { result?: string; message?: string; data?: T };
+};
+
+/** get_server_names row (multi-server fork). */
+export type TautulliServerNameRow = { server_id: number | string; pms_name: string };
+
+/** get_servers_info row (standard Tautulli). */
+export type TautulliServerInfoRow = { machine_identifier?: string; name: string; id?: number | string };
+
+/** get_activity session row — start-time field name varies by Tautulli version. */
+export type TautulliActivitySession = {
+    user?: string;
+    rating_key?: number | string;
+    started?: number | string;
+    start_time?: number | string;
+    date?: number | string;
+};
+
+/**
+ * Raw get_history row. Field presence varies across Tautulli versions/forks,
+ * so only the fields the importer reads are named; the rest pass through.
+ */
+export type TautulliHistoryApiRow = {
+    row_id?: number | string | null;
+    id?: number | string | null;
+    reference_id?: number;
+    /** Start time, unix seconds. */
+    date: number;
+    /** Stop time, unix seconds (0/null while the session is live). */
+    stopped?: number | null;
+    /** Play duration, seconds. */
+    duration: number;
+    user: string;
+    user_id?: number;
+    rating_key?: number | string;
+    parent_rating_key?: number | string;
+    grandparent_rating_key?: number | string;
+    media_type?: string;
+    player?: string;
+    ip_address?: string;
+    percent_complete?: number;
+    [key: string]: unknown;
+};
+
+/** Mapper input built from an API row; open-ended because stream data merges extra keys onto it. */
+export type TautulliCompatibleEntry = TautulliFullEntry & Record<string, unknown>;
 
 /** Per-row stream detail from get_stream_data (the bulk API can't deliver these). */
 export type TautulliStreamData = {
@@ -80,7 +130,7 @@ export async function fetchStreamDataBatch(
  * view_offset from percent_complete so the watched/completion facts land.
  */
 export function applyStreamData(
-    entry: any,
+    entry: Record<string, unknown>,
     stream: TautulliStreamData | undefined,
     row: { percent_complete?: number; ip_address?: string }
 ): void {
@@ -114,8 +164,9 @@ export function applyStreamData(
     // percent_complete is the API's only completion signal; reconstruct a
     // view offset against the same duration base the mapper uses so
     // percent/watched facts round-trip to Tautulli's own number.
-    if (entry.view_offset === undefined && row.percent_complete !== undefined && entry.duration > 0) {
-        entry.view_offset = Math.round((Number(row.percent_complete) / 100) * entry.duration);
+    const duration = Number(entry.duration);
+    if (entry.view_offset === undefined && row.percent_complete !== undefined && duration > 0) {
+        entry.view_offset = Math.round((Number(row.percent_complete) / 100) * duration);
     }
 }
 
@@ -126,12 +177,14 @@ export function applyStreamData(
  * mapTautulliToPlexmo; the caller still applies duration/user-resolution checks.
  */
 export function buildCompatibleEntry(
-    row: any,
+    row: TautulliHistoryApiRow,
     sourceId: string,
     seriesMetaCache: Map<string, SeriesMeta>,
     movieMetaCache: Map<string, MovieMeta>,
-): any {
-    const compatibleEntry: any = {
+): TautulliCompatibleEntry {
+    // The API row only guarantees a subset of the mapper's columns (e.g. no
+    // paused_counter/product on some forks); the mapper tolerates the gaps.
+    const compatibleEntry = {
         ...row,
         id: row.row_id || row.id,
         reference_id: row.reference_id,
@@ -161,7 +214,7 @@ export function buildCompatibleEntry(
 
 
         grandparent_guid: row.grandparent_guid, // Rare but possible
-    };
+    } as unknown as TautulliCompatibleEntry;
 
     // Apply cached Series Metadata if available
     if (row.grandparent_rating_key) {
@@ -202,7 +255,7 @@ export async function resolveServerNames(apiUrl: string, apiKey: string): Promis
         if (nameRes.ok) {
             const nameJson = await nameRes.json();
             if (nameJson.response?.result === 'success' && Array.isArray(nameJson.response.data)) {
-                nameJson.response.data.forEach((s: any) => {
+                nameJson.response.data.forEach((s: TautulliServerNameRow) => {
                     serverNames[s.server_id?.toString()] = s.pms_name;
                 });
             }
@@ -215,7 +268,7 @@ export async function resolveServerNames(apiUrl: string, apiKey: string): Promis
             if (infoJson.response?.result === 'success') {
                 const data = infoJson.response.data;
                 const list = Array.isArray(data) ? data : [data];
-                list.forEach((s: any) => {
+                list.forEach((s: TautulliServerInfoRow) => {
                     // Standard uses machine_identifier often as key
                     if (s.machine_identifier) serverNames[s.machine_identifier] = s.name;
                     if (s.id) serverNames[s.id.toString()] = s.name;
@@ -240,7 +293,7 @@ export async function fetchActiveSessions(apiUrl: string, apiKey: string): Promi
             const actJson = await actRes.json();
             if (actJson.response?.result === 'success') {
                 const sessions = actJson.response.data.sessions || [];
-                sessions.forEach((s: any) => {
+                sessions.forEach((s: TautulliActivitySession) => {
                     // We use a composite key of User + RatingKey.
                     // Matches what we see in history import.
                     if (s.user && s.rating_key) {

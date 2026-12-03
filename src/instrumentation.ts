@@ -11,7 +11,10 @@ export async function register() {
         const { runCronJob } = await import('@/lib/cron');
 
         // Prevent multiple intervals in dev mode with global variable
-        const globalAny: any = global;
+        const globalAny = global as typeof globalThis & {
+            __plexmo_cron_interval?: ReturnType<typeof setInterval>;
+            __plexmo_library_interval?: ReturnType<typeof setInterval>;
+        };
         if (!globalAny.__plexmo_cron_interval) {
             // 0. Reclaim jobs that a crash or redeploy left mid-flight. Must run
             // before anything creates a new job row, or it would fail its own.

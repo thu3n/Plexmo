@@ -2,7 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { plexFetch } from "@/lib/plex";
 import { getServerById } from "@/lib/servers";
-import { getHistoryBySourceKeys } from "@/lib/history";
+import { getHistoryBySourceKeys, type HistoryEntry } from "@/lib/history";
 import { authorizeApiKeyOrSession } from "@/lib/auth-guard";
 import { canAccessServer } from "@/lib/authz";
 import { Logger } from "@/lib/logger";
@@ -17,6 +17,52 @@ interface StatRequest {
             ratingKey: string;
         }[];
     };
+}
+
+/** History row as returned to the client; userThumb is passed through when the row carries it. */
+type StatsHistoryRow = HistoryEntry & { userThumb?: string };
+
+/** One leaf of Plex /allLeaves. XML attributes arrive as strings (parseAttributeValue is off). */
+interface PlexLeaf {
+    ratingKey: string;
+    parentIndex?: string;
+    index?: string;
+    title: string;
+    parentTitle: string;
+    viewCount?: string;
+}
+
+interface PlexAllLeavesResponse {
+    MediaContainer?: {
+        Video?: PlexLeaf | PlexLeaf[];
+        Metadata?: PlexLeaf | PlexLeaf[];
+    };
+}
+
+interface EpisodeStats {
+    plays: number;
+    lastPlayed: number | null;
+    uniqueUsers: number;
+    history: StatsHistoryRow[];
+}
+
+interface SeasonEpisode {
+    index: number;
+    title: string;
+    ratingKey: string;
+    isWatched: boolean;
+    stats: EpisodeStats;
+}
+
+interface SeasonSummary {
+    index: number;
+    episodes: SeasonEpisode[];
+    episodeCount: number;
+    watchedEpisodeCount: number;
+    /** Working set only â€” deleted before the season is serialized. */
+    allRatingKeys?: Set<string>;
+    userOverview?: unknown;
+    stats?: { totalPlays: number; uniqueUsers: number; lastPlayed: number | null };
 }
 
 // Helper to decode HTML entities (e.g. &#228; -> ä, &amp; -> &)
@@ -75,7 +121,7 @@ export async function POST(req: NextRequest) {
             // Since we don't have GUIDs in history, we can only reliably match by ratingKey + serverId.
             // We can iterate all sources and sum them up!
 
-            const history = getHistoryBySourceKeys(items.sources) as any[];
+            const history: StatsHistoryRow[] = getHistoryBySourceKeys(items.sources);
 
             // Calculate Unique Plays (Same User + Same Movie + Same Day)
             const uniquePlayKeys = new Set();
@@ -108,11 +154,11 @@ export async function POST(req: NextRequest) {
                 if (!srcServer) return [];
 
                 try {
-                    const data = await plexFetch(`/library/metadata/${source.ratingKey}/allLeaves`, {}, srcServer) as any;
+                    const data = await plexFetch(`/library/metadata/${source.ratingKey}/allLeaves`, {}, srcServer) as PlexAllLeavesResponse;
                     const leaves = data.MediaContainer?.Video || data.MediaContainer?.Metadata || [];
                     const leafArray = Array.isArray(leaves) ? leaves : [leaves];
 
-                    return leafArray.map((l: any) => ({
+                    return leafArray.map((l) => ({
                         serverId: source.serverId,
                         ratingKey: l.ratingKey,
                         parentIndex: Number(l.parentIndex ?? 1),
@@ -137,14 +183,14 @@ export async function POST(req: NextRequest) {
             // Query history by (serverId, ratingKey) pairs across all sources.
             const history = getHistoryBySourceKeys(
                 allEpisodes.map(e => ({ serverId: e.serverId, ratingKey: e.ratingKey }))
-            ) as any[];
+            ) as StatsHistoryRow[];
 
             // Aggregate by Season/Episode Index
             // Map key: "S{season}-E{episode}"
-            const seasonsMap = new Map<number, any>();
+            const seasonsMap = new Map<number, SeasonSummary>();
 
             // Helper to get stats from the global history list for a set of ratingKeys
-            const getStatsForKeys = (keys: { serverId: string, ratingKey: string }[]) => {
+            const getStatsForKeys = (keys: { serverId: string, ratingKey: string }[]): EpisodeStats => {
                 const relevantHistory = history.filter(h =>
                     keys.some(k => k.serverId === h.serverId && k.ratingKey === h.ratingKey)
                 );
@@ -215,7 +261,7 @@ export async function POST(req: NextRequest) {
                     });
                 });
 
-                seasonsMap.get(sIndex).episodes.push({
+                seasonsMap.get(sIndex)!.episodes.push({
                     index: epData.index,
                     title: epData.title,
                     ratingKey: primaryKey, // UI Compatibility
@@ -223,11 +269,11 @@ export async function POST(req: NextRequest) {
                     stats: stats
                 });
 
-                seasonsMap.get(sIndex).episodeCount++;
-                if (epData.isWatched) seasonsMap.get(sIndex).watchedEpisodeCount++;
+                seasonsMap.get(sIndex)!.episodeCount++;
+                if (epData.isWatched) seasonsMap.get(sIndex)!.watchedEpisodeCount++;
 
                 // Add all keys for this episode to the season's master list
-                epData.keys.forEach(k => seasonsMap.get(sIndex).allRatingKeys.add(k.ratingKey));
+                epData.keys.forEach(k => seasonsMap.get(sIndex)!.allRatingKeys!.add(k.ratingKey));
 
                 globalEpisodeCount++;
                 if (epData.isWatched) globalWatchedCount++;
@@ -248,7 +294,7 @@ export async function POST(req: NextRequest) {
 
             // Sort Seasons
             const seasons = Array.from(seasonsMap.values()).sort((a, b) => a.index - b.index);
-            seasons.forEach(s => s.episodes.sort((a: any, b: any) => a.index - b.index));
+            seasons.forEach(s => s.episodes.sort((a, b) => a.index - b.index));
 
             // Helper to generate user stats for a set of keys
             const generateUserStats = (keys: Set<string>) => {
@@ -256,7 +302,7 @@ export async function POST(req: NextRequest) {
                     user: string,
                     userThumb?: string,
                     watchedKeys: Set<string>,
-                    lastPlayed: string,
+                    lastPlayed: number,
                     lastEpisodeTitle: string
                 }>();
 
@@ -295,16 +341,16 @@ export async function POST(req: NextRequest) {
             const userStats = generateUserStats(allSeasonKeys);
 
             // Per-Season User Stats
-            seasons.forEach((season: any) => {
+            seasons.forEach((season) => {
                 // Use the collected allRatingKeys which includes keys from ALL servers
-                season.userOverview = generateUserStats(season.allRatingKeys);
+                season.userOverview = generateUserStats(season.allRatingKeys!);
 
                 // Calculate aggregate stats for the season
-                const seasonHistory = enrichedHistory.filter(h => season.allRatingKeys.has(h.ratingKey));
+                const seasonHistory = enrichedHistory.filter(h => season.allRatingKeys!.has(h.ratingKey));
 
                 // Calculate Unique Plays (Same User + Same Episode + Same Day = 1 Play)
                 const uniquePlayKeys = new Set();
-                seasonHistory.forEach((h: any) => {
+                seasonHistory.forEach((h) => {
                     const date = new Date(h.startTime).toLocaleDateString('en-CA'); // YYYY-MM-DD
                     const keyPart = (h.season !== undefined && h.episode !== undefined)
                         ? `S${h.season}E${h.episode}`
@@ -350,9 +396,9 @@ export async function POST(req: NextRequest) {
 
         return NextResponse.json({ error: "Invalid type" }, { status: 400 });
 
-    } catch (e: any) {
-        Logger.error("Stats Error Stack:", e.stack);
-        Logger.error("Stats Error Message:", e.message);
-        return NextResponse.json({ error: "Internal Server Error", details: e.message }, { status: 500 });
+    } catch (e) {
+        Logger.error("Stats Error Stack:", (e as Error).stack);
+        Logger.error("Stats Error Message:", (e as Error).message);
+        return NextResponse.json({ error: "Internal Server Error", details: (e as Error).message }, { status: 500 });
     }
 }

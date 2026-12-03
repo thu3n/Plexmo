@@ -12,7 +12,7 @@ const getCurrentLogLevel = (): number => {
     return LOG_LEVELS[level] ?? LOG_LEVELS.INFO;
 };
 
-const formatMessage = (level: LogLevel, message: string, meta?: any) => {
+const formatMessage = (level: LogLevel, message: string, meta?: unknown) => {
     const timestamp = new Date().toISOString();
     // Error objects don't serialize via JSON.stringify (message/stack aren't
     // enumerable own properties). Surface them explicitly so logs stay useful.
@@ -26,22 +26,22 @@ const formatMessage = (level: LogLevel, message: string, meta?: any) => {
 };
 
 export const Logger = {
-    debug: (message: string, meta?: any) => {
+    debug: (message: string, meta?: unknown) => {
         if (getCurrentLogLevel() <= LOG_LEVELS.DEBUG) {
             console.debug(formatMessage('DEBUG', message, meta));
         }
     },
-    info: (message: string, meta?: any) => {
+    info: (message: string, meta?: unknown) => {
         if (getCurrentLogLevel() <= LOG_LEVELS.INFO) {
             console.info(formatMessage('INFO', message, meta));
         }
     },
-    warn: (message: string, meta?: any) => {
+    warn: (message: string, meta?: unknown) => {
         if (getCurrentLogLevel() <= LOG_LEVELS.WARN) {
             console.warn(formatMessage('WARN', message, meta));
         }
     },
-    error: (message: string, meta?: any) => {
+    error: (message: string, meta?: unknown) => {
         if (getCurrentLogLevel() <= LOG_LEVELS.ERROR) {
             console.error(formatMessage('ERROR', message, meta));
         }

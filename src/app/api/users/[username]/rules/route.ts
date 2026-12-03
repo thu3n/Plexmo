@@ -47,7 +47,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
             };
         }
 
-        return NextResponse.json({ userId, rules: userRules.map((r: any) => r.id), serverRules });
+        return NextResponse.json({ userId, rules: userRules.map((r) => r.id), serverRules });
     } catch (error) {
         Logger.error("Error fetching user rules:", error);
         return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });

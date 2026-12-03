@@ -118,7 +118,7 @@ export function mapTautulliToPlexmo(
 
     // Construct Meta JSON (PlexSession format)
     // We need to approximate PlexSession from Tautulli data
-    const meta: any = {
+    const meta: Record<string, unknown> = {
         // Basic
         title: decodePlexString(entry.title),
         originalTitle: decodePlexString(entry.original_title),

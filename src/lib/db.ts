@@ -47,7 +47,7 @@ interface DBInterface {
   pragma: (str: string) => void;
   exec: (str: string) => void;
   prepare: <T = unknown[], R = unknown>(sql: string) => StatementInterface<T, R>;
-  transaction?: <F extends (...args: any[]) => any>(fn: F) => F; // Optional for mock
+  transaction?: <F extends (...args: never[]) => unknown>(fn: F) => F; // Optional for mock
 }
 
 interface StatementInterface<T, R> {
@@ -118,7 +118,7 @@ try {
       all: () => { throw new Error("Database not initialized (Check Permissions)"); },
       run: () => { throw new Error("Database not initialized (Check Permissions)"); },
     })),
-    transaction: <F extends (...args: any[]) => any>(fn: F) => (() => { throw new Error("Database not initialized (Check Permissions)"); }) as unknown as F,
+    transaction: <F extends (...args: never[]) => unknown>(fn: F) => (() => { throw new Error("Database not initialized (Check Permissions)"); }) as unknown as F,
   };
 
   dbInstance = mockDB;
