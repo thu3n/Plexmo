@@ -15,8 +15,10 @@ export async function middleware(request: NextRequest) {
     const localApiUrl = `http://127.0.0.1:${port}`;
 
     // Optimization: Skip setup check for setup APIs to avoid recursion/double-hits
-    // STRICT SECURITY: Only allow the status check, nothing else.
-    if (pathname === "/api/setup/status") {
+    // STRICT SECURITY: Only allow the status check and the bare liveness probe
+    // (which must answer in setup mode too, or Docker marks a fresh container
+    // unhealthy), nothing else.
+    if (pathname === "/api/setup/status" || pathname === "/api/health") {
         return NextResponse.next();
     }
 

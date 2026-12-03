@@ -30,6 +30,7 @@ const GUARD_MARKERS = [
 const PUBLIC_ROUTES = new Set([
     "/api/auth/logout", // clears the cookie; nothing to authorize
     "/api/setup/status", // middleware bootstraps from this
+    "/api/health", // liveness probe for Docker/uptime monitors; returns {status} only
     "/api/invites/validate", // the invite token is the credential
 ]);
 

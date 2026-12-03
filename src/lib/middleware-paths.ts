@@ -38,6 +38,7 @@ export const PUBLIC_API_PATHS = new Set([
     // "/" shell to a logged-out client.
     "/api/auth/me",
     "/api/setup/status",
+    "/api/health", // liveness probe: {status} only
     "/api/invites/validate", // token validated by the route
     // Hybrid auth (session or API key), enforced in each handler.
     "/api/history",

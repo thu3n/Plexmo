@@ -49,6 +49,12 @@ describe("middleware unauthenticated responses", () => {
         expect(res.headers.get("location")).toContain("/login");
     });
 
+    it("answers the health probe without a session, even before setup", async () => {
+        const res = await middleware(makeRequest("/api/health"));
+        expect(res.status).toBe(200);
+        expect(res.headers.get("location")).toBeNull();
+    });
+
     it("passes public API paths through untouched", async () => {
         const res = await middleware(makeRequest("/api/auth/me", CONFIGURED));
         expect(res.status).toBe(200);
