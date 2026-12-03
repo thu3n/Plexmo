@@ -1,0 +1,44 @@
+name: CI
+
+# Lint, type-check and test every push and PR. The Docker workflow only
+# builds the image — vitest does not type-check and nothing ran the tests, so
+# a broken commit could be tagged and released.
+
+on:
+  push:
+    branches: [ "main", "develop" ]
+  pull_request:
+    branches: [ "main", "develop" ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          # Matches the Docker base image (node:22-slim).
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type-check
+        run: npx tsc --noEmit -p .
+
+      - name: Test
+        run: npx vitest run
