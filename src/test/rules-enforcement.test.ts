@@ -299,7 +299,9 @@ describe("kill_paused_streams — sessions that survive termination", () => {
     clock.mockRestore();
 
     expect(terminateMock).toHaveBeenCalledTimes(3);
-    expect(notifyMock).toHaveBeenCalledTimes(1); // retries do not re-announce
+    // Retries do not re-announce; one final report once the last attempt was ignored too.
+    expect(notifyMock).toHaveBeenCalledTimes(2);
+    expect(notifyMock.mock.calls[1][2]).toContain("ignored 3 terminate attempts");
   });
 });
 
@@ -332,7 +334,7 @@ describe("max_concurrent_streams — streams that survive termination", () => {
     clock.mockRestore();
 
     expect(terminateMock).toHaveBeenCalledTimes(3);
-    expect(notifyMock).toHaveBeenCalledTimes(1);
+    expect(notifyMock).toHaveBeenCalledTimes(2); // announce + one "could not stop" report
   });
 });
 

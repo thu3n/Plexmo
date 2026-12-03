@@ -9,6 +9,7 @@ import {
   firstAttemptDetails,
   notifyRuleFlagOnce,
   recordRetryAttempt,
+  reportSurvivedTermination,
   terminateWithNotify,
 } from "./terminate";
 
@@ -92,16 +93,20 @@ export const enforceConcurrentStreams = async (
       // they are still here once a retry is due, the client ignored Plex's
       // terminate — kill the excess again (already announced, no Discord).
       const attempt = enforce ? dueRetryAttempt(openEvent.details) : null;
+      const target = `${count} streams for ${user.username}`;
+      const excess = selectSessionsToKill(user.sessions, limit, kill_all);
+      if (enforce && attempt === null && excess.length > 0) {
+        await reportSurvivedTermination(openEvent, excess[excess.length - 1], instance, target);
+      }
       if (attempt !== null) {
-        const target = `${count} streams for ${user.username}`;
         Logger.warn(
           `[Enforcement] Rule "${instance.name}": ${target} survived termination — ` +
             `retrying (attempt ${attempt}/${MAX_TERMINATE_ATTEMPTS})`
         );
-        for (const s of selectSessionsToKill(user.sessions, limit, kill_all)) {
+        for (const s of excess) {
           await terminateWithNotify(s, serverConfigMap, instance, message || DEFAULT_TERMINATION_REASON, { notify: false });
         }
-        recordRetryAttempt(openEvent, attempt, instance.name, target);
+        recordRetryAttempt(openEvent, attempt);
       }
       continue;
     }

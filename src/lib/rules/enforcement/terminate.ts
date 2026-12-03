@@ -31,17 +31,42 @@ export const dueRetryAttempt = (details: Record<string, unknown>, now: number = 
   return attempts + 1;
 };
 
-/** Record a retry on the event; logs once the budget is spent. */
-export const recordRetryAttempt = (event: OpenRuleEvent, attempt: number, ruleName: string, target: string): void => {
+/** Record a retry on the event. */
+export const recordRetryAttempt = (event: OpenRuleEvent, attempt: number): void => {
   const next = { ...event.details, enforcedAt: Date.now(), terminateAttempts: attempt };
   updateRuleEventDetails(event.id, JSON.stringify(next));
   event.details = next;
-  if (attempt >= MAX_TERMINATE_ATTEMPTS) {
-    Logger.warn(
-      `[Enforcement] Rule "${ruleName}": giving up on ${target} — ` +
-        `Plex accepted ${MAX_TERMINATE_ATTEMPTS} terminate calls but the client keeps the session alive`
-    );
-  }
+};
+
+/**
+ * The violation outlived the LAST attempt by a full retry interval: the
+ * client ignores Plex's terminate. Tell the owner once, through the rule's
+ * own webhooks, so a rule that cannot bite is not silently "working".
+ */
+export const reportSurvivedTermination = async (
+  event: OpenRuleEvent,
+  session: PlexSession,
+  instance: PersistedRuleInstance,
+  target: string,
+  now: number = Date.now()
+): Promise<void> => {
+  const d = event.details;
+  if (d.survivalReported === true) return;
+  const attempts = typeof d.terminateAttempts === "number" ? d.terminateAttempts : 1;
+  const enforcedAt = typeof d.enforcedAt === "number" ? d.enforcedAt : 0;
+  if (attempts < MAX_TERMINATE_ATTEMPTS || now - enforcedAt < TERMINATE_RETRY_AFTER_MS) return;
+
+  event.details = { ...d, survivalReported: true };
+  updateRuleEventDetails(event.id, JSON.stringify(event.details));
+  Logger.warn(
+    `[Enforcement] Rule "${instance.name}": giving up on ${target} — ` +
+      `Plex accepted ${MAX_TERMINATE_ATTEMPTS} terminate calls but the client keeps the session alive`
+  );
+  await notifyRuleViolation(
+    session,
+    instance,
+    `Could not stop this stream: the client ignored ${MAX_TERMINATE_ATTEMPTS} terminate attempts. Stop it on the device.`
+  );
 };
 
 /** The rule's own webhook selection; the single-id field predates the multi-select. */

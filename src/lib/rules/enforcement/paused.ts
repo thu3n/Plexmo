@@ -19,6 +19,7 @@ import {
   firstAttemptDetails,
   notifyRuleFlagOnce,
   recordRetryAttempt,
+  reportSurvivedTermination,
   terminateWithNotify,
 } from "./terminate";
 
@@ -59,16 +60,19 @@ const retrySurvivingTermination = async (
   message: string | undefined,
   limit: number
 ): Promise<void> => {
-  const attempt = dueRetryAttempt(event.details);
-  if (attempt === null) return;
-
   const target = `${session.sessionId || session.sessionKey} for ${username}`;
+  const attempt = dueRetryAttempt(event.details);
+  if (attempt === null) {
+    await reportSurvivedTermination(event, session, instance, target);
+    return;
+  }
+
   Logger.warn(
     `[Enforcement] Rule "${instance.name}": session ${target} survived termination — ` +
       `retrying (attempt ${attempt}/${MAX_TERMINATE_ATTEMPTS})`
   );
   await terminateWithNotify(session, serverConfigMap, instance, terminationReasonOf(message, limit), { notify: false });
-  recordRetryAttempt(event, attempt, instance.name, target);
+  recordRetryAttempt(event, attempt);
 };
 
 export const enforcePausedStreams = async (
