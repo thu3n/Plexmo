@@ -17,24 +17,27 @@ const STALE_SESSION_MS = 2 * 60 * 60 * 1000;
 // Single-flight guard: cron ticks, WebSocket kicks and manual triggers all
 // funnel through runCronJob. Overlapping runs would race per-server syncs and
 // rule enforcement, so concurrent callers coalesce into one trailing rerun.
-let cronRunning = false;
-let rerunRequested = false;
+// On globalThis: the instrumentation bundle (interval, listener) and the API
+// route bundles (/api/cron, server create/update kicks) each get their own
+// copy of this module, so a module-level flag would not see the other's run.
+type CronGlobal = typeof globalThis & { __plexmo_cron_flight?: { running: boolean; rerunRequested: boolean } };
+const flight = ((globalThis as CronGlobal).__plexmo_cron_flight ??= { running: false, rerunRequested: false });
 
 export async function runCronJob(): Promise<{ success: boolean; results?: unknown[] }> {
-    if (cronRunning) {
-        rerunRequested = true;
+    if (flight.running) {
+        flight.rerunRequested = true;
         return { success: true, results: [] };
     }
-    cronRunning = true;
+    flight.running = true;
     try {
         let result = await runCronJobOnce();
-        while (rerunRequested) {
-            rerunRequested = false;
+        while (flight.rerunRequested) {
+            flight.rerunRequested = false;
             result = await runCronJobOnce();
         }
         return result;
     } finally {
-        cronRunning = false;
+        flight.running = false;
     }
 }
 
