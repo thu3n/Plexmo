@@ -5,6 +5,7 @@ import type { ActiveSessionRow } from "../db-types";
 import type { HistoryEntry } from "./types";
 import { insertHistoryRow, hasHistoryNear } from "./history-write";
 import { parseGuidList, resolveMediaId, type MediaGuids } from "./media-resolve";
+import { recordStall, retainStalls, stallKeyOf } from "./stall-tracker";
 
 /** Sessions shorter than this are considered accidental clicks and not logged. */
 const MIN_LOGGED_SECONDS = 10;
@@ -198,19 +199,22 @@ export const syncHistory = (server: PlexServerConfig, currentSessions: PlexSessi
       const elapsed = Math.max(0, Math.round((now - existing.lastSeen) / 1000));
       const viewOffset = viewOffsetOf(session);
 
+      let stalledSeconds = 0;
       if (isPaused) {
         if (!pausedSince) pausedSince = now;
         pausedCounter += elapsed;
       } else {
         pausedSince = null;
-        bufferCounter += stalledSecondsOf(
+        stalledSeconds = stalledSecondsOf(
           session.state,
           existing.state,
           elapsed,
           viewOffset,
           existing.lastViewOffset
         );
+        bufferCounter += stalledSeconds;
       }
+      recordStall(stallKeyOf(serverId, sessionKey), stalledSeconds);
 
       updateActive.run({
         serverId,
@@ -278,6 +282,7 @@ export const syncHistory = (server: PlexServerConfig, currentSessions: PlexSessi
 
   // 2. Process ended sessions: stored rows not present in the current list.
   const currentKeys = new Set(currentSessions.map(streamKeyOf));
+  retainStalls(serverId, new Set([...currentKeys].map((key) => stallKeyOf(serverId, key))));
 
   for (const stored of storedSessions) {
     if (!currentKeys.has(stored.sessionKey)) {

@@ -9,6 +9,7 @@ vi.mock("@/lib/db", async () => {
 
 import { db } from "@/lib/db";
 import { syncHistory, flushStaleSessions } from "@/lib/history";
+import { isStalled } from "@/lib/history/stall-tracker";
 
 const SRV_A: PlexServerConfig = { id: "srv-a", name: "Alpha", baseUrl: "http://a", token: "t" };
 const SRV_B: PlexServerConfig = { id: "srv-b", name: "Beta", baseUrl: "http://b", token: "t" };
@@ -163,15 +164,20 @@ describe("session sync keyed on (serverId, sessionKey)", () => {
     at(60, { viewOffset: WATCHED_MS + 60_000 }); // healthy minute
     at(120, { viewOffset: WATCHED_MS + 60_000, state: "buffering" }); // frozen
     at(180, { viewOffset: WATCHED_MS + 60_000, state: "playing" }); // still frozen, says playing
-    clock.mockReturnValue(t0 + 190_000);
+    expect(isStalled("srv-a:60")).toBe(true);
+    at(240, { viewOffset: WATCHED_MS + 120_000, state: "playing" }); // recovered
+    expect(isStalled("srv-a:60")).toBe(false);
+    at(300, { viewOffset: WATCHED_MS + 120_000, state: "buffering" });
+    clock.mockReturnValue(t0 + 310_000);
     syncHistory(SRV_A, []);
     clock.mockRestore();
+    expect(isStalled("srv-a:60")).toBe(false); // ended sessions are forgotten
 
     const row = db
       .prepare("SELECT duration, bufferCounter, play_duration FROM activity_history WHERE ratingKey = '900'")
       .get() as { duration: number; bufferCounter: number; play_duration: number };
-    expect(row.bufferCounter).toBe(120);
-    expect(row.play_duration).toBe(row.duration - 120);
+    expect(row.bufferCounter).toBe(180);
+    expect(row.play_duration).toBe(row.duration - 180);
   });
 
   it("logs sequential playback (same stream key, new content) as separate history rows", () => {

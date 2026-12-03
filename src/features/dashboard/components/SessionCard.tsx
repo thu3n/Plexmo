@@ -21,6 +21,8 @@ const SessionCardInner = ({ session, serverColor, isLimitExceeded }: { session: 
     const { stopStream, isTerminating } = useSessionActions();
 
     const barColor = serverColor || "#f59e0b";
+    // A frozen client often keeps reporting "playing"; the sync flags it.
+    const isStalled = session.state === "buffering" || (session.state === "playing" && session.stalled === true);
     const isTV = /^(S\d+|\d+x\d+)/.test(session.subtitle || "") || /^S\d+ E\d+$/.test(session.subtitle || "");
 
     // Stop Stream State
@@ -151,10 +153,13 @@ const SessionCardInner = ({ session, serverColor, isLimitExceeded }: { session: 
                         <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-white/50">
                             <span className="truncate">{isTV ? session.subtitle : session.year} · {session.user}</span>
                             <span className="flex shrink-0 items-center gap-1 whitespace-nowrap">
-                                <span className={stateColor(session.state)} title={session.state}>
+                                <span
+                                    className={stateColor(isStalled ? "buffering" : session.state)}
+                                    title={session.state === "playing" && isStalled ? "Stalled — position not moving" : session.state}
+                                >
                                     {session.state === "paused" ? (
                                         <svg className="h-3 w-3" fill="currentColor" viewBox="0 0 24 24"><path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z" /></svg>
-                                    ) : session.state === "buffering" ? (
+                                    ) : isStalled ? (
                                         <svg className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9" /></svg>
                                     ) : (
                                         <svg className="h-3 w-3" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>

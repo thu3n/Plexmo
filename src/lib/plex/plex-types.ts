@@ -176,6 +176,8 @@ export type PlexSession = {
   parentTitle?: string;
   originalTitle?: string;
   subtitle?: string;
+  /** Position stood still during the last sync interval although Plex reports the stream active. Set by the dashboard API. */
+  stalled?: boolean;
   parentIndex?: string | number;
   index?: string | number;
   user: string;

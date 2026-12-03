@@ -11,6 +11,12 @@ import {
   getServerFailure,
   type CachedServerSnapshot,
 } from "@/lib/dashboard-cache";
+import { isStalled } from "@/lib/history/stall-tracker";
+import type { PlexSession } from "@/lib/plex";
+
+/** Mark sessions that froze while Plex still reports them active (Plex itself says "playing"). */
+const withStallFlags = (sessions: PlexSession[]): PlexSession[] =>
+  sessions.map((session) => (isStalled(session.id) ? { ...session, stalled: true } : session));
 
 // How long to honour a cached failure before allowing another live prime attempt.
 // Cron retries every 60s in the background regardless; this just protects
@@ -88,7 +94,7 @@ export async function GET(request: Request) {
 
       return NextResponse.json(
         {
-          sessions: snapshot.sessions,
+          sessions: withStallFlags(snapshot.sessions),
           summary: snapshot.summary,
           updatedAt: new Date(snapshot.cachedAt).toISOString(),
           appName: snapshot.appName,
@@ -111,9 +117,9 @@ export async function GET(request: Request) {
     if (!servers.length) {
       return NextResponse.json({
         sessions: [],
-        summary: { active: 0, directPlay: 0, directStream: 0, transcoding: 0, paused: 0, bandwidth: 0, serverName: "Alla servrar" },
+        summary: { active: 0, directPlay: 0, directStream: 0, transcoding: 0, paused: 0, bandwidth: 0, serverName: "All servers" },
         updatedAt: new Date().toISOString(),
-        server: { id: "all", name: "Alla servrar", baseUrl: "" },
+        server: { id: "all", name: "All servers", baseUrl: "" },
         appName: (await import("@/lib/settings")).getSetting("APP_NAME") || "Plexmo"
       });
     }
@@ -137,7 +143,7 @@ export async function GET(request: Request) {
       .map((r) => r.value);
 
     const aggregated = {
-      sessions: snapshots.flatMap((s) => s.sessions),
+      sessions: withStallFlags(snapshots.flatMap((s) => s.sessions)),
       summary: snapshots.reduce(
         (acc, s) => ({
           active: acc.active + s.summary.active,
@@ -146,7 +152,7 @@ export async function GET(request: Request) {
           transcoding: acc.transcoding + s.summary.transcoding,
           paused: acc.paused + s.summary.paused,
           bandwidth: acc.bandwidth + s.summary.bandwidth,
-          serverName: "Alla servrar",
+          serverName: "All servers",
         }),
         { active: 0, directPlay: 0, directStream: 0, transcoding: 0, paused: 0, bandwidth: 0 },
       ),
@@ -157,7 +163,7 @@ export async function GET(request: Request) {
       ).toISOString(),
       server: {
         id: "all",
-        name: "Alla servrar",
+        name: "All servers",
         baseUrl: "unified",
       },
       appName: snapshots.find((s) => s.appName)?.appName || "Plexmo",
