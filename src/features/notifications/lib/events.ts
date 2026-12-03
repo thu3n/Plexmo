@@ -19,6 +19,7 @@ export const NOTIFICATION_EVENT_IDS = [
     "server_down",
     "server_up",
     "anomaly",
+    "stall",
 ] as const;
 
 export type NotificationEventId = (typeof NOTIFICATION_EVENT_IDS)[number];
@@ -161,6 +162,17 @@ export const NOTIFICATION_EVENTS: readonly NotificationEventDefinition[] = [
         color: DISCORD_YELLOW,
         placeholders: ["server", "title", "reason"],
         defaultTemplate: { title: "📈 {title}", description: "**{server}**: {reason}" },
+    },
+    {
+        // Measured by Plexmo (position frozen while Plex says playing or
+        // buffering), once per session. Opt-in: not in the defaults.
+        id: "stall",
+        label: "Stream stalled",
+        description: "A session's playback position has not moved for 2+ minutes (buffering or a frozen client).",
+        category: "stream",
+        color: DISCORD_YELLOW,
+        placeholders: SESSION_PLACEHOLDERS,
+        defaultTemplate: { title: "🐢 Stream Stalled", description: "**{user}**'s stream of **{title}** has been stalled for 2+ minutes on {player}" },
     },
 ];
 

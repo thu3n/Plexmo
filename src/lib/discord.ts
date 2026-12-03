@@ -71,8 +71,8 @@ export const sendSessionStopNotification = async (entry: HistoryEntry) => {
     ]);
 };
 
-/** pause / resume / transcode, detected by the session event tracker. */
-export const sendSessionEventNotification = (type: "pause" | "resume" | "transcode", session: PlexSession) => {
+/** pause / resume / transcode / stall, detected by the session event tracker. */
+export const sendSessionEventNotification = (type: "pause" | "resume" | "transcode" | "stall", session: PlexSession) => {
     const vars = sessionVars(session);
     dispatchNotification(type, vars, sessionFields(vars)).catch(logFailure(type));
 };

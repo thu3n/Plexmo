@@ -2,6 +2,7 @@ import type { PlexSession } from "@/lib/plex/plex-types";
 import { SessionEventTracker } from "./session-events";
 import { ServerHealthTracker } from "./server-health";
 import { sendServerHealthNotification, sendSessionEventNotification } from "@/lib/discord";
+import { isStalled } from "@/lib/history/stall-tracker";
 
 /**
  * Cron-facing glue: feeds each poll outcome into the edge-triggered trackers
@@ -31,7 +32,9 @@ export const onServerPollSuccess = (
     if (health) sendServerHealthNotification(health.type, server.name, health.outageMs);
 
     const newIds = new Set(newSessions.map((s) => s.id));
-    for (const { type, session } of sessionTracker.observe(server.id, sessions, newIds, now)) {
+    // Session sync ran just before this, so the stall flags are current.
+    const stalledIds = new Set(sessions.filter((s) => isStalled(s.id)).map((s) => s.id));
+    for (const { type, session } of sessionTracker.observe(server.id, sessions, newIds, now, stalledIds)) {
         sendSessionEventNotification(type, session);
     }
 };

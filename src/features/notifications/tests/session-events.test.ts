@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import type { PlexSession } from "@/lib/plex/plex-types";
-import { PAUSE_NOTIFY_COOLDOWN_MS, SessionEventTracker } from "@/lib/notifications/session-events";
+import { PAUSE_NOTIFY_COOLDOWN_MS, STALL_NOTIFY_AFTER_MS, SessionEventTracker } from "@/lib/notifications/session-events";
 
 const SRV = "srv";
 const POLL_MS = 60_000;
@@ -25,6 +25,21 @@ const types = (events: { type: string }[]) => events.map((e) => e.type);
 const NONE = new Set<string>();
 
 describe("SessionEventTracker", () => {
+    it("announces a stall once, only after it lasted STALL_NOTIFY_AFTER_MS", () => {
+        const t = new SessionEventTracker();
+        const STALLED = new Set([KEY]);
+        let now = 0;
+        t.observe(SRV, [session()], new Set([KEY]), now);
+        // A one-poll blip, then recovery: nothing.
+        expect(types(t.observe(SRV, [session()], NONE, (now += POLL_MS), STALLED))).toEqual([]);
+        expect(types(t.observe(SRV, [session()], NONE, (now += POLL_MS)))).toEqual([]);
+        // A sustained stall fires once it reaches the threshold, then never again.
+        const streakStart = (now += POLL_MS);
+        expect(types(t.observe(SRV, [session()], NONE, streakStart, STALLED))).toEqual([]);
+        expect(types(t.observe(SRV, [session()], NONE, streakStart + STALL_NOTIFY_AFTER_MS, STALLED))).toEqual(["stall"]);
+        expect(types(t.observe(SRV, [session()], NONE, streakStart + 2 * STALL_NOTIFY_AFTER_MS, STALLED))).toEqual([]);
+    });
+
     it("fires pause and resume once each, not on every poll", () => {
         const t = new SessionEventTracker();
         let now = 0;

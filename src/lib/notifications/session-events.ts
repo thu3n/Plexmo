@@ -9,12 +9,14 @@ import type { PlexSession } from "@/lib/plex/plex-types";
 
 /** A second pause within this window of the last notified pause is not announced (nor is its resume). */
 export const PAUSE_NOTIFY_COOLDOWN_MS = 5 * 60_000;
+/** A session must stay stalled this long before "stall" fires — short buffering is normal. */
+export const STALL_NOTIFY_AFTER_MS = 2 * 60_000;
 
 const STATE_PLAYING = "playing";
 const STATE_PAUSED = "paused";
 const DECISION_TRANSCODE = "transcode";
 
-export type SessionEventType = "pause" | "resume" | "transcode";
+export type SessionEventType = "pause" | "resume" | "transcode" | "stall";
 
 export interface DetectedSessionEvent {
     type: SessionEventType;
@@ -28,6 +30,9 @@ interface TrackedSession {
     /** True while an announced pause awaits its resume. */
     pauseAnnounced: boolean;
     lastPauseAnnouncedAt: number | null;
+    /** First poll this session was seen stalled in the current stall streak. */
+    stalledSince: number | null;
+    stallNotified: boolean;
 }
 
 const isTranscoding = (session: PlexSession): boolean => session.videoDecision === DECISION_TRANSCODE;
@@ -41,13 +46,15 @@ export class SessionEventTracker {
      * Feed one server's full session list for a poll. `newSessionIds` are the
      * sessions history sync just created; any other unseen session was already
      * running (e.g. Plexmo restarted) and is recorded silently so it does not
-     * replay a pause or transcode that already happened.
+     * replay a pause or transcode that already happened. `stalledIds` are the
+     * sessions session sync measured as frozen (see stall-tracker).
      */
     observe(
         serverId: string,
         sessions: PlexSession[],
         newSessionIds: ReadonlySet<string>,
-        now: number
+        now: number,
+        stalledIds: ReadonlySet<string> = new Set()
     ): DetectedSessionEvent[] {
         const previous = this.servers.get(serverId) ?? new Map<string, TrackedSession>();
         const next = new Map<string, TrackedSession>();
@@ -58,6 +65,7 @@ export class SessionEventTracker {
             const tracked = prev
                 ? this.advance(prev, session, now, events)
                 : this.seed(session, newSessionIds.has(session.id), events);
+            this.trackStall(tracked, session, stalledIds.has(session.id), now, events);
             next.set(session.id, tracked);
         }
 
@@ -79,7 +87,28 @@ export class SessionEventTracker {
             transcodeNotified: transcoding,
             pauseAnnounced: false,
             lastPauseAnnouncedAt: null,
+            stalledSince: null,
+            stallNotified: false,
         };
+    }
+
+    /** Once per session, after a continuous stall of STALL_NOTIFY_AFTER_MS. */
+    private trackStall(
+        tracked: TrackedSession,
+        session: PlexSession,
+        stalled: boolean,
+        now: number,
+        events: DetectedSessionEvent[]
+    ): void {
+        if (!stalled) {
+            tracked.stalledSince = null;
+            return;
+        }
+        tracked.stalledSince ??= now;
+        if (!tracked.stallNotified && now - tracked.stalledSince >= STALL_NOTIFY_AFTER_MS) {
+            events.push({ type: "stall", session });
+            tracked.stallNotified = true;
+        }
     }
 
     private advance(
