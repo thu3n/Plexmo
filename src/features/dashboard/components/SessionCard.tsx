@@ -25,6 +25,7 @@ const SessionCardInner = ({ session, serverColor, isLimitExceeded }: { session: 
     const isStalled = session.state === "buffering" || (session.state === "playing" && session.stalled === true);
     // A frozen client must not look like it is advancing: stop the local ticker.
     const tickerState = isStalled ? "buffering" : session.state;
+    const stateLabel = session.state === "playing" && isStalled ? "Stalled — position not moving" : session.state;
     const isTV = /^(S\d+|\d+x\d+)/.test(session.subtitle || "") || /^S\d+ E\d+$/.test(session.subtitle || "");
 
     // Stop Stream State
@@ -157,7 +158,9 @@ const SessionCardInner = ({ session, serverColor, isLimitExceeded }: { session: 
                             <span className="flex shrink-0 items-center gap-1 whitespace-nowrap">
                                 <span
                                     className={stateColor(isStalled ? "buffering" : session.state)}
-                                    title={session.state === "playing" && isStalled ? "Stalled — position not moving" : session.state}
+                                    title={stateLabel}
+                                    role="img"
+                                    aria-label={stateLabel}
                                 >
                                     {session.state === "paused" ? (
                                         <svg className="h-3 w-3" fill="currentColor" viewBox="0 0 24 24"><path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z" /></svg>

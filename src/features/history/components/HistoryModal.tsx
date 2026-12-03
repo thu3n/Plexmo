@@ -321,8 +321,8 @@ export function HistoryModal({ entry, onClose, onOpenStats }: {
 
                     {/* Bottom Footer Info */}
                     <div className="bg-black/40 p-4 sm:p-5 flex items-center justify-between border-t border-white/5 backdrop-blur-md">
-                        <div className="flex flex-col gap-1">
-                            <div className="flex items-center gap-3">
+                        <div className="flex flex-col gap-1 min-w-0">
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                                 <span className="text-sm font-mono text-white/50">{startTimeResult}</span>
                                 <span className="text-[10px] bg-white/10 px-1.5 py-0.5 rounded text-white/40 uppercase font-bold tracking-wider" title="Active Playback Time">
                                     {Math.round((entry.play_duration ?? Math.max(0, entry.duration - (entry.pausedCounter || 0))) / 60)} min
