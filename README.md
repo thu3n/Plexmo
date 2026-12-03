@@ -117,6 +117,12 @@ Links are single-use with a mandatory expiry, and only a hash of the link secret
 
 Auto-restart after a restore relies on Docker's `restart: unless-stopped` policy (already in the compose file). Without Docker, restart the process manually when prompted. The backup contains Plex tokens and the API key in plain text - store it safely.
 
+## Troubleshooting
+
+- **Health check:** `GET /api/health` returns `{"status":"ok"}` without signing in. The Docker image uses it as its `HEALTHCHECK`, and it works as an Uptime Kuma (or similar) target.
+- **Logs:** **Settings → Jobs → Recent logs** shows the latest server log lines, with Plex tokens and webhook secrets masked. `docker logs plexmo` has the full output.
+- **Reporting a bug:** **Settings → About → System → Copy diagnostics** copies version, schema and runtime details. Paste them into the issue together with the relevant log lines.
+
 ## Support
 
 - Bug reports and feature requests can be submitted via [GitHub Issues](https://github.com/thu3n/plexmo/issues)
