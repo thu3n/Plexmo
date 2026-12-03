@@ -40,6 +40,7 @@ export function MobileHistoryCard({ entry, timeZone, locale, isEditing, isSelect
 
     const pausedMinutes = Math.round(pausedCounter / 60);
     const pausedDisplay = pausedMinutes > 0 ? `${pausedMinutes} min` : (pausedCounter > 0 ? `${pausedCounter}s` : null);
+    const bufferMinutes = Math.round((entry.bufferCounter ?? 0) / 60);
 
     return (
         <div
@@ -103,6 +104,7 @@ export function MobileHistoryCard({ entry, timeZone, locale, isEditing, isSelect
                         <div className="flex flex-col items-end">
                             <span className="text-[10px] font-medium text-white/30">{relativeTime}</span>
                             {pausedDisplay && <span className="text-[9px] text-amber-400/70 font-mono">Paused: {pausedDisplay}</span>}
+                            {bufferMinutes > 0 && <span className="text-[9px] text-rose-400/70 font-mono">Buffering: {bufferMinutes} min</span>}
                         </div>
                     )}
                 </div>

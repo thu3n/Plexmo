@@ -244,7 +244,9 @@ export const fetchSessions = async (
       grandparentTitle: decodePlexString(video.grandparentTitle),
       parentTitle: decodePlexString(video.parentTitle),
       originalTitle: decodePlexString(video.title),
-      subtitle: isTV && video.parentIndex && video.index ? `S${video.parentIndex} E${video.index}` : (decodePlexString(video.summary) || decodePlexString(video.tagline)),
+      // Episodes only. A movie's plot summary used to land here and then leaked
+      // into history search, Discord stop titles and recently-played lists.
+      subtitle: isTV && video.parentIndex && video.index ? `S${video.parentIndex} E${video.index}` : undefined,
       user: decodePlexString(video.User?.title) || "Unknown user",
       // Plex reports the server owner as local account id "1" — translate to
       // the real plex.tv accountId so stats/history/rules can match on it.

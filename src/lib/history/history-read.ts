@@ -134,6 +134,7 @@ export const getHistory = (params: HistoryParams = {}): HistoryResult => {
         serverName: row.serverName || "Unknown",
         meta_json: row.meta_json || undefined,
         pausedCounter: row.pausedCounter,
+        bufferCounter: row.bufferCounter,
       };
     })
     .filter((entry) => {

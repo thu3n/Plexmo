@@ -105,6 +105,8 @@ export const fetchPlexUsers = async (
   }
 };
 
+const TERMINATE_TIMEOUT_MS = 10_000;
+
 export const terminateSession = async (
   sessionId: string,
   serverConfig: PlexServerConfig,
@@ -120,12 +122,16 @@ export const terminateSession = async (
 
     const url = `${baseUrl}/status/sessions/terminate?${params.toString()}`;
 
+    const res = await fetch(url, { method: "GET", signal: AbortSignal.timeout(TERMINATE_TIMEOUT_MS) });
 
-    const res = await fetch(url, { method: "GET" });
-
-    // 404 means session is already terminated/not found - treat as success
-    if (!res.ok && res.status !== 404) {
-      throw new Error(`Failed to terminate session: ${res.statusText}`);
+    // 404: Plex has no such session. Usually it already ended, but Plex also
+    // answers 404 for ids it cannot terminate (e.g. a sessionKey fallback for
+    // Cast clients without a Session.id) — warn so a stream that keeps
+    // playing afterwards can be traced.
+    if (res.status === 404) {
+      Logger.warn(`[Plex] Terminate of session ${sessionId} on ${serverConfig.name}: Plex answered 404 (already ended or not terminable)`);
+    } else if (!res.ok) {
+      throw new Error(`Failed to terminate session: ${res.status} ${res.statusText}`);
     }
 
     return true;

@@ -912,6 +912,40 @@ export const migrations: Migration[] = [
       `);
     },
   },
+  {
+    version: 21,
+    name: "movie_subtitle_cleanup",
+    up: (db) => {
+      // Live captures used to store a movie's plot summary as its subtitle.
+      // Subtitles are episode markers ("S1 E2") only; the summary is noise in
+      // search and notification titles. Imports never carried summaries.
+      db.exec(`
+        UPDATE activity_history SET subtitle = NULL
+        WHERE importSource IS NULL AND subtitle IS NOT NULL
+          AND meta_json IS NOT NULL AND json_valid(meta_json)
+          AND json_extract(meta_json, '$.type') = 'movie';
+        UPDATE active_sessions SET subtitle = NULL
+        WHERE subtitle IS NOT NULL
+          AND meta_json IS NOT NULL AND json_valid(meta_json)
+          AND json_extract(meta_json, '$.type') = 'movie';
+      `);
+    },
+  },
+  {
+    version: 22,
+    name: "summary_play_time",
+    up: (db) => {
+      // The per-user totals summed wallclock duration, so a stream left paused
+      // overnight counted as hours watched. Rebuild on play time (pause- and
+      // stall-adjusted), falling back to duration for rows without it.
+      db.exec(`
+        DELETE FROM user_activity_summary;
+        INSERT INTO user_activity_summary (accountId, serverId, total_count, total_duration, last_played_at, updated_at)
+        SELECT userId, serverId, COUNT(*), SUM(COALESCE(play_duration, duration)), MAX(stopTime), strftime('%s','now') * 1000
+        FROM activity_history WHERE userId IS NOT NULL GROUP BY userId, serverId;
+      `);
+    },
+  },
 ];
 
 /** Highest schema version this build knows — a fully migrated DB sits here. */

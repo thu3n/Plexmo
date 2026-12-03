@@ -39,7 +39,7 @@ const reattributeTableStmts = ["activity_history", "active_sessions", "rule_even
 
 const rebuildOwnerBucketsStmt = db.prepare(`
   INSERT INTO user_activity_summary (accountId, serverId, total_count, total_duration, last_played_at, updated_at)
-  SELECT userId, serverId, COUNT(*), SUM(duration), MAX(stopTime), ?
+  SELECT userId, serverId, COUNT(*), SUM(COALESCE(play_duration, duration)), MAX(stopTime), ?
   FROM activity_history WHERE serverId = ? AND userId = ?
   GROUP BY userId, serverId
   ON CONFLICT(accountId, serverId) DO UPDATE SET

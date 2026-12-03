@@ -40,7 +40,7 @@ export const mergeIdentity = (fromAccountId: string, toAccountId: string): void 
     );
     db.prepare(
       `INSERT INTO user_activity_summary (accountId, serverId, total_count, total_duration, last_played_at, updated_at)
-       SELECT userId, serverId, COUNT(*), SUM(duration), MAX(stopTime), ?
+       SELECT userId, serverId, COUNT(*), SUM(COALESCE(play_duration, duration)), MAX(stopTime), ?
        FROM activity_history WHERE userId = ?
        GROUP BY userId, serverId`
     ).run(Date.now(), toAccountId);

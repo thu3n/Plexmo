@@ -101,7 +101,12 @@ export const dispatchNotification = async (
     const targets = selectTargets(getWebhooks(), event, extraWebhookIds);
     if (targets.length === 0) return;
     const embed = buildEmbed(event, vars, fields, getTemplateOverrides());
-    await Promise.allSettled(targets.map((w) => postEmbed(w.url, embed, w.name)));
+    const results = await Promise.all(targets.map((w) => postEmbed(w.url, embed, w.name)));
+    // postEmbed only logs network failures; a rejected payload (4xx) or a
+    // Discord outage (5xx) would otherwise vanish without a trace.
+    results.forEach((result, i) => {
+        if (!result.ok) console.error(`Discord "${event}" notification to ${targets[i].name} failed: ${result.error}`);
+    });
 };
 
 export const buildTestEmbed = (): DiscordEmbed => ({

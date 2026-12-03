@@ -323,11 +323,16 @@ export function HistoryModal({ entry, onClose, onOpenStats }: {
                             <div className="flex items-center gap-3">
                                 <span className="text-sm font-mono text-white/50">{startTimeResult}</span>
                                 <span className="text-[10px] bg-white/10 px-1.5 py-0.5 rounded text-white/40 uppercase font-bold tracking-wider" title="Active Playback Time">
-                                    {Math.round((entry.duration - (entry.pausedCounter || 0)) / 60)} min
+                                    {Math.round((entry.play_duration ?? Math.max(0, entry.duration - (entry.pausedCounter || 0))) / 60)} min
                                 </span>
                                 {(entry.pausedCounter || 0) > 0 && (
                                     <span className="text-[10px] bg-amber-500/10 px-1.5 py-0.5 rounded text-amber-400 uppercase font-bold tracking-wider" title="Paused Time">
                                         {Math.round((entry.pausedCounter || 0) / 60)} min paused
+                                    </span>
+                                )}
+                                {(entry.bufferCounter ?? 0) >= 60 && (
+                                    <span className="text-[10px] bg-rose-500/10 px-1.5 py-0.5 rounded text-rose-400 uppercase font-bold tracking-wider" title="Stalled while buffering — not counted as watch time">
+                                        {Math.round((entry.bufferCounter ?? 0) / 60)} min buffering
                                     </span>
                                 )}
                             </div>

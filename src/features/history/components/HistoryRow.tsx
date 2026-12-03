@@ -55,6 +55,8 @@ export function HistoryRow({ entry, timeZone, locale, isEditing, isSelected, onT
     const activeMinutes = Math.max(0, Math.round((entry.play_duration ?? entry.duration) / 60));
     const pausedMinutes = Math.round(pausedCounter / 60);
     const pausedDisplay = pausedMinutes > 0 ? `${pausedMinutes} min` : (pausedCounter > 0 ? `${pausedCounter}s` : "-");
+    const bufferSeconds = entry.bufferCounter ?? 0;
+    const bufferMinutes = Math.round(bufferSeconds / 60);
 
     // Force visual consistency: Stop = Start + Duration + Paused
     // This prevents "off-by-one minute" confusion due to seconds rounding
@@ -63,7 +65,10 @@ export function HistoryRow({ entry, timeZone, locale, isEditing, isSelected, onT
         const durationAdder = activeMinutes * 60 * 1000;
         // If pause is displayed in minutes, use those minutes to keep math clean
         const pauseAdder = pausedMinutes > 0 ? (pausedMinutes * 60 * 1000) : (pausedCounter * 1000);
-        displayStopTime = entry.startTime + durationAdder + pauseAdder;
+        // Stall time is excluded from play time, so it must be added back here
+        // or the derived stop time lands early.
+        const bufferAdder = bufferMinutes > 0 ? (bufferMinutes * 60 * 1000) : (bufferSeconds * 1000);
+        displayStopTime = entry.startTime + durationAdder + pauseAdder + bufferAdder;
     }
 
     const startTimeResult = formatTime(entry.startTime);
@@ -130,6 +135,11 @@ export function HistoryRow({ entry, timeZone, locale, isEditing, isSelected, onT
             <td className="px-6 py-4 text-xs font-mono text-white/60">{stopTimeResult}</td>
             <td className="px-6 py-4 text-xs font-medium text-white/70">
                 {activeMinutes} min
+                {bufferMinutes > 0 && (
+                    <span className="block text-[10px] text-rose-400/70" title="Time stalled while buffering — not counted as watch time">
+                        +{bufferMinutes} min buffering
+                    </span>
+                )}
             </td>
             <td className="px-6 py-4 text-xs font-medium text-amber-400/70">
                 {pausedDisplay}

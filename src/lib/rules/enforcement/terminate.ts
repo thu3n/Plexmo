@@ -66,6 +66,12 @@ export const terminateWithNotify = async (
     return false;
   }
 
+  if (!session.sessionId) {
+    // Plex's terminate endpoint is keyed on Session.id; companion/Cast clients
+    // report none, and Plex may ignore the sessionKey fallback.
+    Logger.warn(`[Enforcement] Session ${session.id} (${session.player ?? "unknown player"}) has no Plex Session.id — terminating by sessionKey, which Plex may ignore.`);
+  }
+
   try {
     await terminateSession(targetId, serverConfig, reason);
   } catch (err) {
