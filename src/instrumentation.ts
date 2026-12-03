@@ -1,6 +1,10 @@
 
 export async function register() {
     if (process.env.NEXT_RUNTIME === 'nodejs') {
+        // First, so startup lines land in Settings → Jobs → Recent logs too.
+        const { installConsoleCapture } = await import('@/lib/log-buffer');
+        installConsoleCapture();
+
         // Resolve the JWT signing secret BEFORE any request is served —
         // env override, else persisted in the config volume so sessions
         // survive restarts and image upgrades.

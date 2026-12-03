@@ -6,6 +6,7 @@ import { useJobs } from "@/features/settings/hooks/useJobs";
 import { isActiveJob } from "@/features/settings/lib/jobs-view";
 import { ScheduledTasksList } from "@/features/settings/components/jobs/ScheduledTasksList";
 import { JobHistory } from "@/features/settings/components/jobs/JobHistory";
+import { RecentLogs } from "@/features/settings/components/jobs/RecentLogs";
 
 export default function JobsSettingsPage() {
     const { t } = useLanguage();
@@ -17,7 +18,7 @@ export default function JobsSettingsPage() {
         <div className="space-y-12">
             <SettingsSection
                 title={t("settings.jobs")}
-                description="Recurring background tasks and job history."
+                description="Recurring background tasks, job history and recent server logs."
                 contentClassName="space-y-10"
             >
                 <ScheduledTasksList
@@ -29,6 +30,7 @@ export default function JobsSettingsPage() {
                     onRun={runTask}
                 />
                 <JobHistory jobs={jobs} isLoading={jobsLoading} hasError={Boolean(jobsError)} />
+                <RecentLogs />
             </SettingsSection>
         </div>
     );
