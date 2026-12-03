@@ -89,4 +89,6 @@ export interface RuleEventEntry {
   limit: number | null;
   sessionTitle: string | null;
   scheduleType: string | null;
+  /** Terminate calls made for this event (paused-stream retries); null before retries existed. */
+  terminateAttempts: number | null;
 }

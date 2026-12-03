@@ -19,6 +19,7 @@ interface RuleEventDetails {
     limit?: unknown;
     sessionTitle?: unknown;
     scheduleType?: unknown;
+    terminateAttempts?: unknown;
 }
 
 const recentEventsStmt = db.prepare<[string, number], RuleEventJoinRow>(`
@@ -63,5 +64,6 @@ export const getRecentRuleEvents = (ruleId: string, limit: number): RuleEventEnt
             limit: numberOrNull(details.limit),
             sessionTitle: stringOrNull(details.sessionTitle),
             scheduleType: stringOrNull(details.scheduleType),
+            terminateAttempts: numberOrNull(details.terminateAttempts),
         };
     });

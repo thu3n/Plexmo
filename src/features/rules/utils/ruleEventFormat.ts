@@ -1,7 +1,14 @@
 import type { RuleEventEntry } from "@/features/rules/types";
 
-/** What the rule did: terminated streams, or only recorded the violation. */
-export const describeEventAction = (e: RuleEventEntry): string => (e.enforced ? "Terminated" : "Logged");
+/**
+ * What the rule did: terminated streams, or only recorded the violation.
+ * Repeated attempts mean the stream survived the first terminate — worth
+ * seeing when a client ignores Plex's stop.
+ */
+export const describeEventAction = (e: RuleEventEntry): string => {
+    if (!e.enforced) return "Logged";
+    return e.terminateAttempts !== null && e.terminateAttempts > 1 ? `Terminated ×${e.terminateAttempts}` : "Terminated";
+};
 
 /** Short type-specific context for an event, e.g. "3 streams (limit 2)". */
 export const describeEventContext = (e: RuleEventEntry): string | null => {
