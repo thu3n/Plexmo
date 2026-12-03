@@ -4,6 +4,7 @@ import useSWR from "swr";
 import { SettingsSection } from "@/features/settings/components/ui/SettingsShell";
 import { VersionCard, type VersionInfo } from "@/features/settings/components/about/VersionCard";
 import { ProjectInfoCard } from "@/features/settings/components/about/ProjectInfoCard";
+import { SystemCard } from "@/features/settings/components/about/SystemCard";
 import { fetchJsonOrThrow } from "@/lib/swr-fetch";
 
 export default function AboutPage() {
@@ -17,6 +18,9 @@ export default function AboutPage() {
                 <div className="grid gap-6 min-[1800px]:grid-cols-2 min-[1800px]:items-start">
                     <VersionCard info={data} isLoading={isLoading} />
                     <ProjectInfoCard />
+                </div>
+                <div className="mt-6">
+                    <SystemCard version={data?.version} />
                 </div>
             </SettingsSection>
         </div>
