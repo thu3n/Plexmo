@@ -946,6 +946,16 @@ export const migrations: Migration[] = [
       `);
     },
   },
+  {
+    version: 23,
+    name: "stall_window",
+    up: (db) => {
+      // Start of the stall-measuring window. Sync also runs on WebSocket
+      // events seconds apart, so stalls are judged over a fixed minimum window
+      // anchored here instead of between consecutive syncs.
+      db.exec(`ALTER TABLE active_sessions ADD COLUMN lastViewOffsetAt INTEGER;`);
+    },
+  },
 ];
 
 /** Highest schema version this build knows — a fully migrated DB sits here. */

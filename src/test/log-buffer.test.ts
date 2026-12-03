@@ -13,6 +13,8 @@ describe("log buffer", () => {
             "https://discord.com/api/webhooks/123456/[redacted]"
         );
         expect(redactSecrets('{"token":"s3cret","name":"Plex"}')).toBe('{"token":"[redacted]","name":"Plex"}');
+        expect(redactSecrets(`{ 'X-Plex-Token': 'abc123', Accept: 'json' }`)).toBe(`{ 'X-Plex-Token': '[redacted]', Accept: 'json' }`);
+        expect(redactSecrets(`{ plexToken: 'abc', access_token: "def" }`)).toBe(`{ plexToken: '[redacted]', access_token: "[redacted]" }`);
     });
 
     it("stores formatted args without Logger's duplicate prefix", () => {

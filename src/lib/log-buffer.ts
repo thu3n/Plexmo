@@ -35,11 +35,12 @@ const state = (bufferGlobal.__plexmo_log_buffer ??= { lines: [], seq: 0, install
 const LOGGER_PREFIX = /^\[\d{4}-\d{2}-\d{2}T[^\]]+\] \[(?:DEBUG|INFO|WARN|ERROR)\] /;
 
 const SECRET_PATTERNS: [RegExp, string][] = [
-    [/(X-Plex-Token[=:]\s*)[^&\s"',}]+/gi, "$1[redacted]"],
+    // Query string, header line, and inspected/JSON object forms ('X-Plex-Token': 'abc').
+    [/(X-Plex-Token['"]?\s*[=:]\s*['"]?)[^&\s"',}]+/gi, "$1[redacted]"],
     [/([?&](?:token|apikey|api_key)=)[^&\s"']+/gi, "$1[redacted]"],
     [/(Bearer\s+)[A-Za-z0-9._~+/-]+=*/g, "$1[redacted]"],
     [/(discord(?:app)?\.com\/api\/webhooks\/\d+\/)[\w-]+/gi, "$1[redacted]"],
-    [/("(?:token|accessToken|authToken|jwt|secret|password)"\s*:\s*")[^"]+/gi, "$1[redacted]"],
+    [/(["']?(?:token|plexToken|accessToken|access_token|authToken|auth_token|jwt|secret|password)["']?\s*:\s*["'])[^"']+/gi, "$1[redacted]"],
 ];
 
 export const redactSecrets = (text: string): string =>

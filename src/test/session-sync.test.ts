@@ -180,6 +180,27 @@ describe("session sync keyed on (serverId, sessionKey)", () => {
     expect(row.play_duration).toBe(row.duration - 180);
   });
 
+  it("does not mistake frequent WebSocket-driven syncs of a healthy stream for stalls", () => {
+    const t0 = Date.now();
+    const clock = vi.spyOn(Date, "now");
+    // Syncs every 5s (another client's notifications), while Plex only
+    // refreshes this client's position every 10s.
+    for (let s = 0; s <= 180; s += 5) {
+      clock.mockReturnValue(t0 + s * 1000);
+      const reported = WATCHED_MS + Math.floor(s / 10) * 10_000;
+      syncHistory(SRV_A, [makeSession({ sessionKey: "70", ratingKey: "901", viewOffset: reported })]);
+      expect(isStalled("srv-a:70")).toBe(false);
+    }
+    clock.mockReturnValue(t0 + 185_000);
+    syncHistory(SRV_A, []);
+    clock.mockRestore();
+
+    const row = db
+      .prepare("SELECT bufferCounter FROM activity_history WHERE ratingKey = '901'")
+      .get() as { bufferCounter: number };
+    expect(row.bufferCounter).toBe(0);
+  });
+
   it("logs sequential playback (same stream key, new content) as separate history rows", () => {
     const first = makeSession({ sessionKey: "50", ratingKey: "111", title: "Episode 1" });
     syncHistory(SRV_A, [first]);

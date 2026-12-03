@@ -141,7 +141,8 @@ export const enforcePausedStreams = async (
         );
         openEvent = findOpenEventForSession(getOpenEvents(instance.id), user.accountId, session);
       } else if (openEvent.details.enforced === true) {
-        await retrySurvivingTermination(openEvent, session, serverConfigMap, instance, user.username, message, limit);
+        // Enforcement switched off since: stop chasing the session.
+        if (enforce) await retrySurvivingTermination(openEvent, session, serverConfigMap, instance, user.username, message, limit);
         continue;
       }
 

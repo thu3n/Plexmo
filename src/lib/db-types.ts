@@ -88,6 +88,8 @@ export interface ActiveSessionRow {
   bufferCounter: number;
   /** viewOffset (ms) at the previous heartbeat; NULL before the first one. */
   lastViewOffset: number | null;
+  /** When lastViewOffset was taken — the start of the current stall-measuring window (v23). */
+  lastViewOffsetAt: number | null;
   plex_guid: string | null;
   imdb_id: string | null;
   tmdb_id: string | null;
