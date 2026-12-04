@@ -1,30 +1,4 @@
-// All exported Plex domain types plus the quality-profile lookup maps used by
-// session parsing. Extracted from the original src/lib/plex.ts (refactor #4).
-
-export const VIDEO_QUALITY_PROFILES: Record<number, string> = {
-  20000: "20 Mbps 1080p",
-  12000: "12 Mbps 1080p",
-  10000: "10 Mbps 1080p",
-  8000: "8 Mbps 1080p",
-  4000: "4 Mbps 720p",
-  3000: "3 Mbps 720p",
-  2000: "2 Mbps 720p",
-  1500: "1.5 Mbps 480p",
-  720: "0.7 Mbps 328p",
-  320: "0.3 Mbps 240p",
-  208: "0.2 Mbps 160p",
-  96: "0.096 Mbps",
-  64: "0.064 Mbps",
-};
-
-export const AUDIO_QUALITY_PROFILES: Record<number, string> = {
-  512: "512 kbps",
-  320: "320 kbps",
-  256: "256 kbps",
-  192: "192 kbps",
-  128: "128 kbps",
-  96: "96 kbps",
-};
+// All exported Plex domain types. Extracted from the original src/lib/plex.ts (refactor #4).
 
 export const VIDEO_RESOLUTION_OVERRIDES: Record<string, string> = {
   "1080": "1080p",
@@ -196,6 +170,8 @@ export type PlexSession = {
   bitrateKbps?: number;
   /** Source file bitrate in kbps — stream < source on WAN means quality/bandwidth-limited. */
   originalBitrateKbps?: number;
+  /** Total bitrate actually delivered (the transcode target when transcoding). */
+  deliveredBitrateKbps?: number;
   location?: string;
   /** Player is on the server's local network. */
   local?: boolean;
@@ -241,7 +217,6 @@ export type PlexSession = {
   grandparentThumb?: string;
   Guid?: { id: string }[];
 };
-
 
 export type SessionSummary = {
   active: number;

@@ -9,6 +9,8 @@ type DashboardResponse = {
     summary: SessionSummary;
     updatedAt: string;
     appName?: string;
+    /** Aggregated view only: every server failed to answer. */
+    allUnreachable?: boolean;
 };
 
 type ServersResponse = {
@@ -19,12 +21,15 @@ const fetchJson = async <T,>(url: string): Promise<T> => {
     const response = await fetch(url, { cache: "no-store" });
 
     if (!response.ok) {
+        // Read the body once: a non-JSON error page (e.g. a reverse proxy's
+        // 502) made the old json()-then-text() fallback throw "body stream
+        // already read" instead of reporting the status.
+        const body = await response.text().catch(() => "");
         let detail = "";
         try {
-            const parsed = await response.json();
-            detail = parsed?.error || "";
+            detail = (JSON.parse(body) as { error?: string })?.error || "";
         } catch {
-            detail = await response.text();
+            detail = body.trim().startsWith("<") ? `Request failed (${response.status})` : body;
         }
         const message = detail || "Failed to fetch data";
         throw new Error(message);
@@ -64,6 +69,7 @@ export const useDashboardData = () => {
         summary: data?.summary,
         appName: data?.appName,
         updatedAt: data?.updatedAt,
+        allUnreachable: data?.allUnreachable ?? false,
         servers: serversData?.servers ?? [],
         serversLoading,
         serversError,

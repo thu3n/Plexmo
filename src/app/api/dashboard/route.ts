@@ -179,6 +179,9 @@ export async function GET(request: Request) {
         baseUrl: "unified",
       },
       appName: snapshots.find((s) => s.appName)?.appName || "Plexmo",
+      // Every server failed: the page shows an error with retry instead of an
+      // empty "nobody is watching" state.
+      allUnreachable: snapshots.length === 0,
     };
 
     // NOTE: rule enforcement deliberately does NOT run here. The dashboard is

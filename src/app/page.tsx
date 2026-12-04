@@ -26,6 +26,8 @@ export default function Home() {
     servers,
     isLoading,
     error,
+    allUnreachable,
+    refreshData,
   } = useDashboardData();
 
   // Hook 2: Rule Enforcement
@@ -148,7 +150,21 @@ export default function Home() {
               ))
             ) : null}
 
-            {!isLoading && filteredSessions.length === 0 && !error ? (
+            {!isLoading && !error && allUnreachable ? (
+              <div role="alert" className="col-span-full flex min-h-[400px] flex-col items-center justify-center rounded-3xl glass-panel border border-rose-500/20 p-10 text-center">
+                <h3 className="text-xl font-medium text-rose-100">{t("dashboard.unreachableTitle")}</h3>
+                <p className="text-sm text-white/50 max-w-md mt-2">{t("dashboard.unreachableDesc")}</p>
+                <button
+                  type="button"
+                  onClick={() => refreshData()}
+                  className="mt-6 min-h-11 rounded-full bg-white/10 px-5 text-sm font-medium text-white hover:bg-white/20 transition-colors"
+                >
+                  {t("dashboard.retryNow")}
+                </button>
+              </div>
+            ) : null}
+
+            {!isLoading && filteredSessions.length === 0 && !error && !allUnreachable ? (
               <div className="col-span-full flex min-h-[400px] flex-col items-center justify-center rounded-3xl glass-panel p-10 text-center">
                 <div className="rounded-full bg-white/5 p-6 mb-4 shadow-inner ring-1 ring-white/5">
                   <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-10 h-10 text-white/30">

@@ -4,6 +4,7 @@ import { runCronJob } from './cron';
 import { getServerById, DbServer } from './servers';
 import { resolveServer } from './plex';
 import { Logger } from './logger';
+import { createSyncKicker, type SyncKicker } from './sync-kicker';
 
 // Singleton connection registry. The map slot is reserved when the socket is
 // CREATED (not on 'open') so two overlapping connect calls can't open two
@@ -15,21 +16,21 @@ type ListenerState = {
     connections: Map<string, WebSocket>;
     reconnectTimers: Map<string, NodeJS.Timeout>;
     reconnectDelays: Map<string, number>;
-    lastSyncTime: number;
-    isSyncing: boolean;
+    syncKicker?: SyncKicker;
 };
 type ListenerGlobal = typeof globalThis & { __plexmo_plex_listener?: ListenerState };
-const listener = ((globalThis as ListenerGlobal).__plexmo_plex_listener ??= {
+const listener: ListenerState = ((globalThis as ListenerGlobal).__plexmo_plex_listener ??= {
     connections: new Map(),
     reconnectTimers: new Map(),
     reconnectDelays: new Map(),
-    lastSyncTime: 0,
-    isSyncing: false,
 });
 const activeConnections = listener.connections;
 const reconnectTimers = listener.reconnectTimers;
 const reconnectDelays = listener.reconnectDelays;
-const SYNC_COOLDOWN_MS = 2000; // 2 seconds throttle
+const SYNC_COOLDOWN_MS = 2000;
+const syncKicker = (listener.syncKicker ??= createSyncKicker(() => {
+    runCronJob().catch((e) => Logger.error('[PlexListener] Event-triggered sync failed:', e));
+}, SYNC_COOLDOWN_MS));
 const RECONNECT_BASE_MS = 10_000;
 const RECONNECT_MAX_MS = 5 * 60_000;
 
@@ -92,19 +93,9 @@ export function connectToServer(server: DbServer) {
                 // "playing" type usually contains PlaySessionStateNotification
                 if (message.NotificationContainer && message.NotificationContainer.type === 'playing') {
                     const notifications = message.NotificationContainer.PlaySessionStateNotification || [];
-                    // If we have notifications, it means state changed.
-                    // To be safe, trigger rule check.
-                    if (notifications.length > 0) {
-                        const now = Date.now();
-                        if (now - listener.lastSyncTime > SYNC_COOLDOWN_MS && !listener.isSyncing) {
-                            listener.lastSyncTime = now;
-                            listener.isSyncing = true;
-                            // runCronJob is async, don't block
-                            runCronJob().finally(() => {
-                                listener.isSyncing = false;
-                            });
-                        }
-                    }
+                    // State changed (play/pause/stop/seek): sync soon, and never
+                    // drop the trailing event of a burst.
+                    if (notifications.length > 0) syncKicker.kick();
                 }
             } catch {
                 // Ignore parse errors

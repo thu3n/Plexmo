@@ -131,6 +131,9 @@ export const translations = {
             networkLoad: "Network load",
             quiet: "It's quiet right now.",
             quietDesc: "No active sessions on {server}. Start a movie to see the magic!",
+            unreachableTitle: "Can't reach any server",
+            unreachableDesc: "None of your Plex servers answered. Plexmo keeps retrying in the background and streams appear here as soon as a server is back.",
+            retryNow: "Retry now",
             live: "LIVE",
         },
         session: {
@@ -153,6 +156,8 @@ export const translations = {
             servers: "Servers",
             desktopNav: "Desktop navigation",
             desktopNavDesc: "How primary navigation is shown on large screens. Saved per browser.",
+            timeFormat: "Playback time",
+            timeFormatDesc: "How Now Playing cards show elapsed and total time. Saved per browser.",
             desktopNavDropdown: "User menu",
             desktopNavDock: "Dock",
             desktopNavHeader: "Header buttons",

@@ -1,7 +1,7 @@
 import { plexFetch, toArray, resolveServer, decodePlexString } from "./plex-client";
 import { resolveOwnerAlias } from "../identity/owner-alias";
 import { fetchItemMetadata } from "./plex-library";
-import { VIDEO_QUALITY_PROFILES } from "./plex-types";
+import { describeDeliveredQuality, formatDeliveredMbps } from "./quality-label";
 import type {
   PlexServerConfig,
   PlexSession,
@@ -146,9 +146,9 @@ export const fetchSessions = async (
         ? `${sessionVideoStream.height}p`
         : (sessionMedia.videoResolution || (sessionMedia.height ? `${sessionMedia.height}p` : undefined));
 
-    const quality = sessionMedia.bitrate
-      ? `${Math.round(Number(sessionMedia.bitrate) / 1000 * 10) / 10} Mbps`
-      : undefined;
+    // In /status/sessions, Media describes what is delivered (the transcode
+    // target when transcoding) — verified against live Plex sessions.
+    const quality = formatDeliveredMbps(sessionMedia.bitrate);
 
     const isTV = !!video.grandparentTitle;
 
@@ -179,26 +179,6 @@ export const fetchSessions = async (
       return "SD";
     };
 
-    // Quality Profile Calculation
-    // Tautulli logic: compare stream bitrate vs source bitrate
-    let qualityProfile = "Original";
-    // Tautulli calculates this for everything based on stream bitrate
-    const streamBitrate = sessionVideoStream?.bitrate ? Number(sessionVideoStream.bitrate) : (sessionMedia.bitrate ? Number(sessionMedia.bitrate) : 0);
-
-    if (streamBitrate > 0) {
-      const validProfiles = Object.keys(VIDEO_QUALITY_PROFILES)
-        .map(Number)
-        .filter(b => b >= streamBitrate);
-
-      if (validProfiles.length > 0) {
-        const bestBitrate = Math.min(...validProfiles);
-        qualityProfile = VIDEO_QUALITY_PROFILES[bestBitrate];
-      } else {
-        const allProfiles = Object.keys(VIDEO_QUALITY_PROFILES).map(Number).sort((a, b) => b - a);
-        if (allProfiles.length > 0) qualityProfile = VIDEO_QUALITY_PROFILES[allProfiles[0]];
-      }
-    }
-
     const transcodeContainer = transcode.container || "";
     // If transcoding, use the session container as the 'transcode container' if not explicit?
     // Usually TranscodeSession has it.
@@ -210,6 +190,8 @@ export const fetchSessions = async (
     // If TranscodeSession doesn't have height (common), use sessionMedia (which represents the target)
     const transcodeResLabel = sessionMedia?.videoResolution;
     const normalizedTranscodeHeight = getStandardResolution(transcode.height || sessionMedia?.height, transcodeResLabel);
+    const streamBitrate = sessionVideoStream?.bitrate ? Number(sessionVideoStream.bitrate) : (sessionMedia.bitrate ? Number(sessionMedia.bitrate) : 0);
+    const qualityProfile = describeDeliveredQuality(normalizedTranscodeHeight, sessionMedia.bitrate) ?? "Original";
 
     // FIX: Prioritize Season Poster (parentThumb) -> Series Poster (grandparentThumb) -> Episode Thumb (thumb)
     // Users prefer avoid episode "spoilers" or random frames.
@@ -261,6 +243,7 @@ export const fetchSessions = async (
       quality,
       bitrateKbps: streamBitrate > 0 ? streamBitrate : undefined,
       originalBitrateKbps: Number(originalMedia?.bitrate) > 0 ? Number(originalMedia?.bitrate) : undefined,
+      deliveredBitrateKbps: Number(sessionMedia.bitrate) > 0 ? Number(sessionMedia.bitrate) : undefined,
       location: session.location || undefined,
       local: player.local !== undefined ? String(player.local) === "1" : undefined,
       relayed: player.relayed !== undefined ? String(player.relayed) === "1" : undefined,
@@ -316,6 +299,7 @@ export const fetchSessions = async (
       qualityProfile,
       throttled,
       transcodeSpeed,
+      transcodeHwRequested,
       transcodeHwDecoding,
       transcodeHwEncoding,
       parentIndex: video.parentIndex,

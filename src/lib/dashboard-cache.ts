@@ -39,8 +39,16 @@ export function getServerSnapshot(serverId: string): CachedServerSnapshot | unde
   return cache.get(serverId);
 }
 
-export function markServerFailure(serverId: string, message: string): void {
-  failures.set(serverId, { failedAt: Date.now(), message });
+// Two missed 60s cron ticks. A server that stays unreachable this long has its
+// last snapshot dropped — otherwise its final sessions kept rendering as live
+// (tickers running) for as long as it was down. One transient failure is
+// tolerated so cards don't blink out on a single timeout.
+export const STALE_SNAPSHOT_MS = 2 * 60_000;
+
+export function markServerFailure(serverId: string, message: string, now: number = Date.now()): void {
+  failures.set(serverId, { failedAt: now, message });
+  const cached = cache.get(serverId);
+  if (cached && now - cached.cachedAt >= STALE_SNAPSHOT_MS) cache.delete(serverId);
 }
 
 export function getServerFailure(serverId: string): FailureRecord | undefined {

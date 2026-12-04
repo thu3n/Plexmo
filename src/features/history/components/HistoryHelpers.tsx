@@ -64,7 +64,10 @@ export const formatCodec = (codec?: string) => {
 
 export const formatVideoRes = (height?: string | number) => {
     if (!height) return "";
-    return String(height).toLowerCase().match(/[pi]$/) ? String(height) : `${height}p`;
+    const value = String(height);
+    // Plex labels like "4k"/"sd" are not pixel heights — "4kp"/"SDp" before.
+    if (/^\d+k$/i.test(value) || /^sd$/i.test(value)) return value.toUpperCase();
+    return /[pi]$/i.test(value) ? value : `${value}p`;
 };
 
 export const getPlayerIcon = (player: string | undefined, platform: string | undefined, className: string = "w-5 h-5") => {
