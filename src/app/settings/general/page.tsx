@@ -5,6 +5,7 @@ import { useLanguage } from "@/components/LanguageContext";
 import { GeneralConfigForm } from "@/features/settings/components/general/GeneralConfigForm";
 import { ApiKeyManager } from "@/features/settings/components/general/ApiKeyManager";
 import { DesktopNavCard } from "@/features/settings/components/general/DesktopNavCard";
+import { TimeFormatCard } from "@/features/settings/components/general/TimeFormatCard";
 import { RetentionCard } from "@/features/settings/components/general/RetentionCard";
 
 export default function GeneralSettingsPage() {
@@ -22,6 +23,7 @@ export default function GeneralSettingsPage() {
                         <GeneralConfigForm />
                     </div>
                     <DesktopNavCard />
+                    <TimeFormatCard />
                     <ApiKeyManager />
                     <div className="2xl:col-span-2">
                         <RetentionCard />

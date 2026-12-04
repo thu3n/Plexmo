@@ -1,137 +1,145 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { AudioLines, Captions, Cpu, Film, Gauge, Globe, House, LockOpen, TriangleAlert, type LucideIcon } from "lucide-react";
 import type { PlexSession } from "@/lib/plex";
 import { useLanguage } from "@/components/LanguageContext";
-import {
-    DetailBadge,
-    formatCodec,
-    formatVideoRes,
-    formatAudioChannels,
-} from "@/features/history/components/HistoryHelpers";
-import { OverflowMarquee } from "./OverflowMarquee";
+import { DetailBadge, formatAudioChannels, formatCodec, formatVideoRes } from "@/features/history/components/HistoryHelpers";
+import { changedSourceParts, networkInfo, qualityInfo, transcodeEngine, transcodeSpeed } from "../utils/sessionFacts";
+
+const DIM = "text-[10px] text-white/40";
+const TEXT = "text-[10px] font-medium text-white/60 tabular-nums";
 
 /**
- * Source → delivered, both visible at once (replaces the old hover swap). The
- * source is plain dimmed text rather than a second badge to save width.
+ * One fact per row: a 12px icon (named for screen readers and on hover) and
+ * the value. Values are sized to fit the card's narrowest side-by-side width;
+ * anything pathological truncates with its full text in the title instead of
+ * the old hover/tap marquee.
  */
-const TranscodeChain = ({ isDirect, original, originalText, current }: { isDirect: boolean; original: ReactNode; originalText: string; current: ReactNode }) => {
-    if (isDirect) return <>{original}</>;
-    return (
+const Row = ({ icon: Icon, label, title, children }: { icon: LucideIcon; label: string; title?: string; children: ReactNode }) => (
+    <>
+        <span role="img" aria-label={label} title={label} className="flex text-white/30">
+            <Icon aria-hidden className="h-3 w-3" />
+        </span>
+        <div title={title} className="flex min-h-[18px] min-w-0 items-center gap-1 overflow-hidden whitespace-nowrap">
+            {children}
+        </div>
+    </>
+);
+
+/** Source → delivered, both visible at once; the source is dimmed text to save width. */
+const Chain = ({ isDirect, source, delivered, sourceVariant = "success" }: { isDirect: boolean; source: string; delivered: ReactNode; sourceVariant?: "success" | "warning" }) =>
+    isDirect ? (
+        <DetailBadge variant={sourceVariant} className="min-w-0 shrink"><span className="min-w-0 truncate">{source}</span></DetailBadge>
+    ) : (
         <>
-            <span className="whitespace-nowrap text-[10px] text-white/35">{originalText} →</span>
-            {current}
+            <span className={`${DIM} min-w-0 shrink truncate`}>{source} →</span>
+            <DetailBadge variant="warning" className="shrink-0">{delivered}</DetailBadge>
         </>
     );
-};
 
-const Row = ({ label, children }: { label: string; children: ReactNode }) => {
-    // Touch has no hover: tapping a row plays its marquee instead. The tap
-    // still bubbles to the card, which uses it to reveal the stop button.
-    const [active, setActive] = useState(false);
-    const handleTap = () => {
-        if (window.matchMedia("(hover: none)").matches) setActive((prev) => !prev);
-    };
-
-    return (
-        <div onClick={handleTap} data-active={active} className="marquee-row flex min-h-[18px] items-center gap-2">
-            <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-white/30">{label}</span>
-            <OverflowMarquee>{children}</OverflowMarquee>
-        </div>
-    );
-};
+const isDirectDecision = (decision?: string) => decision === "direct play" || decision === "direct stream";
 
 export const SessionDetailRows = ({ session }: { session: PlexSession }) => {
     const { t } = useLanguage();
     const decision = session.decision?.toLowerCase();
-    const bitrate = session.quality || (session.bandwidth ? `${Math.round(session.bandwidth / 1000 * 10) / 10} Mbps` : null);
-    const isOriginalQuality = session.isOriginalQuality || !session.qualityProfile || session.qualityProfile === "Original";
+    const engine = transcodeEngine(session);
+    const speed = transcodeSpeed(session);
+    const quality = qualityInfo(session);
+    const network = networkInfo(session);
+
+    const originalContainer = session.originalContainer?.toUpperCase();
+    const deliveredContainer = session.transcodeContainer?.toUpperCase();
+    const remux = decision === "direct stream" && originalContainer && deliveredContainer && originalContainer !== deliveredContainer
+        ? `${originalContainer}→${deliveredContainer}`
+        : null;
+
+    const videoSourceParts: [string, string] = [formatCodec(session.originalVideoCodec), formatVideoRes(session.originalHeight || session.resolution)];
+    const videoDeliveredParts: [string, string] = [formatCodec(session.transcodeVideoCodec), formatVideoRes(session.transcodeHeight)];
+    const audioSourceParts: [string, string] = [formatCodec(session.originalAudioCodec), formatAudioChannels(session.originalAudioChannels)];
+    const audioDeliveredParts: [string, string] = [
+        formatCodec(session.transcodeAudioCodec),
+        session.transcodeAudioChannels === "2" ? "2.0" : formatAudioChannels(session.transcodeAudioChannels),
+    ];
+    const videoDirect = isDirectDecision(session.videoDecision);
+    const audioDirect = isDirectDecision(session.audioDecision);
+    const joinParts = (parts: [string, string]) => parts.filter(Boolean).join(" ");
+    const subtitleSource = session.originalSubtitleCodec?.toUpperCase();
     const hasSubtitle = Boolean(session.originalSubtitleCodec || session.transcodeSubtitleCodec);
 
-    const originalVideo = `${formatCodec(session.originalVideoCodec)} ${formatVideoRes(session.originalHeight || session.resolution)}`;
-    const originalAudio = `${formatCodec(session.originalAudioCodec)} ${formatAudioChannels(session.originalAudioChannels)}`;
-    const originalContainer = session.originalContainer?.toUpperCase() || "MKV";
-    const originalSubtitle = (session.originalSubtitleCodec || "Unknown").toUpperCase();
-
     return (
-        <div className="flex flex-col gap-[5px]">
-            <Row label={t("session.stream")}>
+        <div className="grid grid-cols-[12px_minmax(0,1fr)] items-center gap-x-2 gap-y-[5px]">
+            <Row icon={Cpu} label={t("session.stream")} title={[engine?.title, speed?.title].filter(Boolean).join(" · ") || undefined}>
                 {decision === "transcode" ? (
-                    <DetailBadge variant="warning">{t("session.transcode")}</DetailBadge>
+                    <DetailBadge variant="warning" className="shrink-0">{t("session.transcode")}</DetailBadge>
                 ) : decision === "direct stream" ? (
-                    <DetailBadge variant="warning">Direct Stream</DetailBadge>
+                    <DetailBadge variant="warning" className="shrink-0">Direct Stream</DetailBadge>
                 ) : (
-                    <DetailBadge variant="success">{t("session.directPlay")}</DetailBadge>
+                    <DetailBadge variant="success" className="shrink-0">{t("session.directPlay")}</DetailBadge>
                 )}
-            </Row>
-
-            <Row label={t("session.quality")}>
-                <DetailBadge variant={isOriginalQuality ? "success" : "warning"}>
-                    <span className="whitespace-nowrap">
-                        {session.isOriginalQuality ? "Original" : (session.qualityProfile || "Original")}
-                        {bitrate && <span className="text-white/40 ml-1">({bitrate})</span>}
+                {engine && (
+                    <span className={`text-[10px] font-semibold ${engine.fellBack ? "text-amber-400" : "text-white/60"}`}>{engine.label}</span>
+                )}
+                {speed?.kind === "buffered" && <span className={DIM}>Buffered</span>}
+                {speed?.kind === "ok" && <span className={TEXT}>{speed.label}</span>}
+                {speed?.kind === "slow" && (
+                    <span className="flex items-center gap-0.5 text-[10px] font-semibold text-amber-400 tabular-nums">
+                        <TriangleAlert aria-hidden className="h-3 w-3" />
+                        {speed.label}
                     </span>
-                </DetailBadge>
+                )}
+                {remux && <span className={DIM}>{remux}</span>}
             </Row>
 
-            <Row label="Video">
-                <TranscodeChain
-                    isDirect={session.videoDecision === "direct play" || session.videoDecision === "direct stream"}
-                    originalText={originalVideo}
-                    original={<DetailBadge variant={session.videoDecision === "direct stream" ? "warning" : "success"}>{originalVideo}</DetailBadge>}
-                    current={
-                        <DetailBadge variant="warning">
-                            {formatCodec(session.transcodeVideoCodec)} {session.transcodeHwEncoding && "(HW)"} {formatVideoRes(session.transcodeHeight)}
-                        </DetailBadge>
-                    }
+            <Row icon={Gauge} label={t("session.quality")} title={quality.title}>
+                <DetailBadge variant={quality.badge === "Original" ? "success" : "warning"} className="shrink-0">{quality.badge}</DetailBadge>
+                {quality.text && <span className={`${TEXT} min-w-0 truncate`}>{quality.text}</span>}
+            </Row>
+
+            <Row icon={Film} label="Video">
+                <Chain
+                    isDirect={videoDirect}
+                    source={videoDirect ? joinParts(videoSourceParts) : changedSourceParts(videoSourceParts, videoDeliveredParts)}
+                    sourceVariant={session.videoDecision === "direct stream" ? "warning" : "success"}
+                    delivered={joinParts(videoDeliveredParts)}
                 />
             </Row>
 
-            <Row label="Audio">
-                <TranscodeChain
-                    isDirect={session.audioDecision === "direct play" || session.audioDecision === "direct stream"}
-                    originalText={originalAudio}
-                    original={<DetailBadge variant={session.audioDecision === "direct stream" ? "warning" : "success"}>{originalAudio}</DetailBadge>}
-                    current={
-                        <DetailBadge variant="warning">
-                            {formatCodec(session.transcodeAudioCodec)} {session.transcodeAudioChannels === "2" ? "2.0" : formatAudioChannels(session.transcodeAudioChannels)}
-                        </DetailBadge>
-                    }
+            <Row icon={AudioLines} label="Audio">
+                <Chain
+                    isDirect={audioDirect}
+                    source={audioDirect ? joinParts(audioSourceParts) : changedSourceParts(audioSourceParts, audioDeliveredParts)}
+                    sourceVariant={session.audioDecision === "direct stream" ? "warning" : "success"}
+                    delivered={joinParts(audioDeliveredParts)}
                 />
             </Row>
 
-            <Row label={t("session.container")}>
-                <TranscodeChain
-                    isDirect={!session.transcodeContainer || session.decision === "direct play"}
-                    originalText={originalContainer}
-                    original={<DetailBadge variant="success">{originalContainer}</DetailBadge>}
-                    current={<DetailBadge variant="warning">{session.transcodeContainer?.toUpperCase() || ""}</DetailBadge>}
-                />
-            </Row>
-
-            <Row label="Sub">
+            <Row icon={Captions} label="Subtitles">
                 {!hasSubtitle ? (
-                    <span className="text-white/30">-</span>
+                    <span className="text-[10px] text-white/30">—</span>
+                ) : session.subtitleDecision === "burn" ? (
+                    <Chain isDirect={false} source={subtitleSource || "SUB"} delivered="Burn" />
                 ) : (
-                    <TranscodeChain
-                        isDirect={session.subtitleDecision !== "transcode" && session.subtitleDecision !== "burn"}
-                        originalText={originalSubtitle}
-                        original={<DetailBadge variant={session.subtitleDecision === "burn" ? "warning" : "success"}>{originalSubtitle}</DetailBadge>}
-                        current={
-                            <DetailBadge variant="warning">
-                                {(session.transcodeSubtitleCodec || session.subtitleDecision || "").toUpperCase()}
-                            </DetailBadge>
-                        }
+                    <Chain
+                        isDirect={session.subtitleDecision !== "transcode"}
+                        source={subtitleSource || "SUB"}
+                        delivered={(session.transcodeSubtitleCodec || "").toUpperCase()}
                     />
                 )}
             </Row>
 
-            {/* Plex Relay is bandwidth-capped by Plex, so flag it loudly */}
-            <Row label={t("session.location")}>
-                {session.relayed && <DetailBadge variant="warning">{t("session.relay")}</DetailBadge>}
-                <DetailBadge className="text-white/60">
-                    <span className="whitespace-nowrap">{session.location ? `${session.location.toUpperCase()}: ${session.ip}` : session.ip}</span>
-                </DetailBadge>
+            {/* Plex Relay is bandwidth-capped by Plex, so it stays a loud badge. */}
+            <Row icon={network.isLocal ? House : Globe} label={t("session.location")} title={network.title}>
+                {session.relayed && <DetailBadge variant="warning" className="shrink-0">{t("session.relay")}</DetailBadge>}
+                {network.insecure && <LockOpen aria-label="Unencrypted connection" className="h-3 w-3 shrink-0 text-white/40" />}
+                {network.ip ? (
+                    <>
+                        <span className="text-[9px] font-bold uppercase leading-none text-white/30">WAN</span>
+                        <span className={`${TEXT} min-w-0 truncate leading-none`}>{network.ip}</span>
+                    </>
+                ) : (
+                    <span className="text-[10px] text-white/30">—</span>
+                )}
             </Row>
         </div>
     );

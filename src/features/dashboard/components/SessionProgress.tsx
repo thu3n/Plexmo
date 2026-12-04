@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { formatTime } from "../utils/sessionUtils";
+import { formatPlaybackTimes } from "../utils/sessionFacts";
+import { useTimeFormat } from "@/lib/time-format-preference";
 
 const TICK_MS = 1000;
 
@@ -50,7 +51,14 @@ export function SessionProgressBar({
     const currentOffset = useLiveOffset(viewOffset, duration, state);
     const percent = duration > 0 ? Math.min(100, (currentOffset / duration) * 100) : 0;
     return (
-        <div className={`w-full bg-white/5 overflow-hidden ${className}`}>
+        <div
+            role="progressbar"
+            aria-label="Playback progress"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(percent)}
+            className={`w-full bg-white/5 overflow-hidden ${className}`}
+        >
             <div
                 className="absolute top-0 left-0 h-full transition-[width] duration-1000 ease-linear"
                 style={{ width: `${percent}%`, backgroundColor: color }}
@@ -78,8 +86,8 @@ export function SessionPausedFor({ pausedSince }: { pausedSince: number }) {
     }, []);
     const label = formatPausedFor(now - pausedSince);
     return (
-        <span className="text-amber-400/80" title={`Paused for ${label}`}>
-            · {label}
+        <span className="whitespace-nowrap tabular-nums" title={`Paused for ${label}`}>
+            {label}
         </span>
     );
 }
@@ -95,9 +103,11 @@ export function SessionElapsedTime({
     state: string;
 }) {
     const currentOffset = useLiveOffset(viewOffset, duration, state);
+    const [timeFormat] = useTimeFormat();
+    // Figure-space padding + tabular digits keep the width fixed as it ticks.
     return (
-        <span className="font-mono opacity-80">
-            {formatTime(currentOffset)} / {formatTime(duration)}
+        <span className="whitespace-pre tabular-nums text-white/70">
+            {formatPlaybackTimes(currentOffset, duration, timeFormat)}
         </span>
     );
 }
