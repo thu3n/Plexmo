@@ -11,6 +11,7 @@ import clsx from "clsx";
 import { useLanguage } from "@/components/LanguageContext";
 import Link from "next/link";
 import { withBase } from "@/lib/base-path";
+import { RewatchRow } from "./RewatchRow";
 
 export function HistoryModal({ entry, onClose, onOpenStats }: {
     entry: HistoryEntry;
@@ -147,6 +148,8 @@ export function HistoryModal({ entry, onClose, onOpenStats }: {
                                 <div className="space-y-3 sm:space-y-4"> {/* Increased spacing for modal readability */}
 
                                     {/* Detail Badge Component List - Directly mimicking SessionCard structure */}
+
+                                    {entry.userId && entry.mediaId ? <RewatchRow userId={entry.userId} mediaId={entry.mediaId} user={entry.user} /> : null}
 
                                     {/* Server */}
                                     <div className="flex justify-between items-center gap-4">

@@ -13,6 +13,7 @@ import {
 } from "@/lib/dashboard-cache";
 import { isStalled } from "@/lib/history/stall-tracker";
 import { pausedSinceByKey } from "@/lib/history/active-facts";
+import { pausedStopAfterMinutes } from "@/lib/rules/paused-countdown";
 import type { PlexSession } from "@/lib/plex";
 
 /**
@@ -22,11 +23,18 @@ import type { PlexSession } from "@/lib/plex";
  */
 const withLiveFacts = (sessions: PlexSession[]): PlexSession[] => {
   const pausedSince = pausedSinceByKey();
+  const stopAfter = pausedStopAfterMinutes(sessions);
   return sessions.map((session) => {
     const stalled = isStalled(session.id);
     const since = session.state === "paused" ? pausedSince.get(session.id) : undefined;
+    const pauseStopAfterMinutes = since !== undefined ? stopAfter.get(session.id) : undefined;
     if (!stalled && since === undefined) return session;
-    return { ...session, ...(stalled && { stalled: true }), ...(since !== undefined && { pausedSince: since }) };
+    return {
+      ...session,
+      ...(stalled && { stalled: true }),
+      ...(since !== undefined && { pausedSince: since }),
+      ...(pauseStopAfterMinutes !== undefined && { pauseStopAfterMinutes }),
+    };
   });
 };
 

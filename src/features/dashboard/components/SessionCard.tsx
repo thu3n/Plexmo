@@ -120,9 +120,10 @@ const SessionCardInner = ({ session, serverColor, isLimitExceeded }: { session: 
                         </div>
                     )}
                     {isPaused && session.pausedSince !== undefined && (
-                        <div className="absolute bottom-1.5 left-1.5 flex items-center gap-1 rounded-md bg-black/75 px-1.5 py-0.5 text-[10px] font-medium text-amber-300 @min-[21rem]:bottom-2 @min-[21rem]:left-2">
-                            <StateGlyph state="paused" isStalled={false} />
-                            <SessionPausedFor pausedSince={session.pausedSince} />
+                        <div className="absolute bottom-1.5 left-1.5 flex items-start gap-1 rounded-md bg-black/75 px-1.5 py-0.5 text-[10px] font-medium text-amber-300 @min-[21rem]:bottom-2 @min-[21rem]:left-2">
+                            {/* The glyph yields its width on the small stacked poster so the countdown fits. */}
+                            <span className="mt-px @max-[21rem]:hidden"><StateGlyph state="paused" isStalled={false} /></span>
+                            <SessionPausedFor pausedSince={session.pausedSince} stopAfterMinutes={session.pauseStopAfterMinutes} />
                         </div>
                     )}
                     <div className="absolute top-1.5 right-1.5 shadow-lg @min-[21rem]:top-2 @min-[21rem]:right-2" title={session.player}>

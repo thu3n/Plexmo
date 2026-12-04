@@ -77,17 +77,41 @@ const formatPausedFor = (ms: number): string => {
     return hours > 0 ? `${hours}h ${minutes % MINUTES_PER_HOUR}m` : `${minutes}m`;
 };
 
-/** "paused 1h 12m" — how long a paused session has sat, as a kill-paused rule sees it. */
-export function SessionPausedFor({ pausedSince }: { pausedSince: number }) {
+/**
+ * How long a paused session has sat (as a kill-paused rule measures it) and,
+ * when an enforcing rule applies, the countdown to the rule stopping it.
+ */
+export function SessionPausedFor({ pausedSince, stopAfterMinutes }: { pausedSince: number; stopAfterMinutes?: number }) {
     const [now, setNow] = useState(() => Date.now());
     useEffect(() => {
         const interval = setInterval(() => setNow(Date.now()), PAUSE_TICK_MS);
         return () => clearInterval(interval);
     }, []);
-    const label = formatPausedFor(now - pausedSince);
+    const pausedMs = now - pausedSince;
+    const label = formatPausedFor(pausedMs);
+    if (stopAfterMinutes === undefined) {
+        return (
+            <span className="whitespace-nowrap tabular-nums" title={`Paused for ${label}`}>
+                {label}
+            </span>
+        );
+    }
+    // Rounded up so "in 1m" shows until the rule's limit is actually reached.
+    const remainingMs = stopAfterMinutes * MS_PER_MINUTE - pausedMs;
+    const remaining = formatPausedFor(Math.ceil(remainingMs / MS_PER_MINUTE) * MS_PER_MINUTE);
+    const limitLabel = formatPausedFor(stopAfterMinutes * MS_PER_MINUTE);
     return (
-        <span className="whitespace-nowrap tabular-nums" title={`Paused for ${label}`}>
-            {label}
+        <span className="flex flex-col leading-tight tabular-nums" title={`Paused for ${label} — a pause rule stops it after ${limitLabel}`}>
+            <span className="whitespace-nowrap">{label}</span>
+            <span className="whitespace-nowrap text-[9px] font-semibold text-rose-300">
+                {remainingMs > 0 ? (
+                    <>
+                        <span className="@max-[21rem]:hidden">Stops </span>in {remaining}
+                    </>
+                ) : (
+                    "Stopping…"
+                )}
+            </span>
         </span>
     );
 }

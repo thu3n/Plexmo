@@ -154,6 +154,8 @@ export type PlexSession = {
   stalled?: boolean;
   /** Epoch ms the session paused (Plexmo's own tracking). Set by the dashboard API. */
   pausedSince?: number;
+  /** Dashboard-only: an enforcing kill-paused rule stops this session after this many minutes paused. */
+  pauseStopAfterMinutes?: number;
   parentIndex?: string | number;
   index?: string | number;
   user: string;
