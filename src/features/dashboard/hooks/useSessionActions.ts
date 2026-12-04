@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { withBase } from "@/lib/base-path";
 
 export const useSessionActions = () => {
     const [isTerminating, setIsTerminating] = useState(false);
@@ -12,7 +13,7 @@ export const useSessionActions = () => {
 
         setIsTerminating(true);
         try {
-            const res = await fetch("/api/session/terminate", {
+            const res = await fetch(withBase("/api/session/terminate"), {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({

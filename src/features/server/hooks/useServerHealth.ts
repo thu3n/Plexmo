@@ -3,8 +3,9 @@
 import useSWR from "swr";
 import { fetchJsonOrThrow } from "@/lib/swr-fetch";
 import type { ServerHealth, ServerHealthResponse } from "@/lib/server-health";
+import { withBase } from "@/lib/base-path";
 
-export const SERVER_HEALTH_KEY = "/api/servers/status";
+export const SERVER_HEALTH_KEY = withBase("/api/servers/status");
 
 // Each refresh makes one authenticated request per server; once a minute is
 // plenty for a settings page and keeps load on the Plex servers negligible.

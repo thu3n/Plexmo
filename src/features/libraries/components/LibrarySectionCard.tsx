@@ -1,6 +1,7 @@
 "use client";
 
 import type { Section } from "../types";
+import { withBase } from "@/lib/base-path";
 
 /**
  * One library on one server. Shows title counts (and the section's episode
@@ -19,7 +20,7 @@ export function LibrarySectionCard({ section }: { section: Section }) {
             <div className="flex items-center gap-2">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                    src={isShow ? "/images/libraries/show.svg" : "/images/libraries/movie.svg"}
+                    src={isShow ? withBase("/images/libraries/show.svg") : withBase("/images/libraries/movie.svg")}
                     alt={section.type}
                     className="h-4 w-4 opacity-60"
                 />

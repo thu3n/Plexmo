@@ -1,6 +1,7 @@
 import useSWR from "swr";
 import { fetchJson } from "@/features/stats/hooks/useStatsData";
 import type { LibraryValueResult } from "@/lib/stats/library-value";
+import { withBase } from "@/lib/base-path";
 
 const SWR_OPTS = { revalidateOnFocus: false, keepPreviousData: true };
 
@@ -12,7 +13,7 @@ export const DEFAULT_STALE_MONTHS: StaleMonths = 12;
 const libraryValueUrl = (serverId: string | null, months: number) => {
     const params = new URLSearchParams({ months: String(months) });
     if (serverId) params.set("serverId", serverId);
-    return `/api/stats/library/value?${params.toString()}`;
+    return withBase(`/api/stats/library/value?${params.toString()}`);
 };
 
 /**

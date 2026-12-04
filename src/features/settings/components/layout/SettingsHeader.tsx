@@ -11,6 +11,7 @@ import clsx from "clsx";
 import { useLanguage } from "@/components/LanguageContext";
 import { SETTINGS_NAV_ITEMS as navItems } from "@/features/settings/lib/nav-items";
 import { resolveNavLabel } from "@/features/settings/lib/nav-label";
+import { withBase } from "@/lib/base-path";
 
 const DRAWER_ID = "settings-mobile-drawer";
 const DASHBOARD_LABEL_KEY = "dashboard.title";
@@ -106,7 +107,7 @@ export function SettingsHeader({ title }: { title?: string }) {
                                     <span className="h-10 w-10 flex items-center justify-center shrink-0">
                                         {/* eslint-disable-next-line @next/next/no-img-element */}
                                         <img
-                                            src="/images/Plexmo_icon.png"
+                                            src={withBase("/images/Plexmo_icon.png")}
                                             alt=""
                                             className="h-full w-full object-contain rounded-lg transition-all duration-300"
                                         />

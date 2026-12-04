@@ -25,6 +25,10 @@ fi
 # Ensure nextjs user is in the nodejs group
 usermod -g nodejs nextjs
 
+# Apply URL_BASE (sub-path reverse proxying) to the prebuilt output. Fails the
+# start on an invalid value rather than serving a half-working app.
+node /app/scripts/apply-url-base.mjs
+
 # Ensure config directory exists and has correct permissions
 mkdir -p /app/config
 echo "Ensuring permissions on /app/config..."

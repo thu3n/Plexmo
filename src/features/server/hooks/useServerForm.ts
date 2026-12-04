@@ -6,6 +6,7 @@ import { useFeedback, errorMessage } from "@/components/ui/Feedback";
 import { isMaskedToken } from "@/lib/server-token-mask";
 import type { PublicServer } from "@/lib/servers";
 import type { DiscoveredConnection } from "../lib/discovered-connections";
+import { withBase } from "@/lib/base-path";
 
 const COPIED_FEEDBACK_MS = 2_000;
 
@@ -50,7 +51,7 @@ export function useServerForm(server: PublicServer | null, onSaved: () => void) 
         const current = sendableToken();
         if (current !== undefined || !server) return current ?? null;
         try {
-            const { token } = await fetchJsonOrThrow<{ token: string }>(`/api/servers/${server.id}/token`);
+            const { token } = await fetchJsonOrThrow<{ token: string }>(withBase(`/api/servers/${server.id}/token`));
             setValues((prev) => ({ ...prev, token }));
             return token;
         } catch (err) {
@@ -87,7 +88,7 @@ export function useServerForm(server: PublicServer | null, onSaved: () => void) 
         setIsTesting(true);
         setTestResult(null);
         try {
-            const data = await requestJson<TestResponse>("/api/servers/test", {
+            const data = await requestJson<TestResponse>(withBase("/api/servers/test"), {
                 method: "POST",
                 body: { baseUrl: values.baseUrl, token: sendableToken(), serverId: server?.id },
             });
@@ -109,9 +110,9 @@ export function useServerForm(server: PublicServer | null, onSaved: () => void) 
         try {
             const body = { name: values.name, baseUrl: values.baseUrl, token: sendableToken(), color: values.color };
             if (server) {
-                await requestJson(`/api/servers/${server.id}`, { method: "PUT", body });
+                await requestJson(withBase(`/api/servers/${server.id}`), { method: "PUT", body });
             } else {
-                await requestJson("/api/servers", { method: "POST", body });
+                await requestJson(withBase("/api/servers"), { method: "POST", body });
             }
             toast(server ? `${values.name || "Server"} saved` : `${values.name || "Server"} added`);
             onSaved();

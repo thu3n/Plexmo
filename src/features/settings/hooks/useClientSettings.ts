@@ -3,8 +3,9 @@
 import { useCallback } from "react";
 import useSWR from "swr";
 import { fetchJsonOrThrow, requestJson } from "@/lib/swr-fetch";
+import { withBase } from "@/lib/base-path";
 
-export const CLIENT_SETTINGS_URL = "/api/settings";
+export const CLIENT_SETTINGS_URL = withBase("/api/settings");
 
 /**
  * The allowlisted key/value settings (APP_NAME, retention windows, last

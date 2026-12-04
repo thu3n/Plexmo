@@ -4,8 +4,9 @@ import useSWR from "swr";
 import { fetchJsonOrThrow, requestJson } from "@/lib/swr-fetch";
 import { useFeedback, errorMessage } from "@/components/ui/Feedback";
 import type { PublicServer } from "@/lib/servers";
+import { withBase } from "@/lib/base-path";
 
-export const SERVERS_KEY = "/api/servers";
+export const SERVERS_KEY = withBase("/api/servers");
 
 /**
  * /api/servers also returns archived and orphaned (history-only) servers for
@@ -27,7 +28,7 @@ export function useServers() {
         });
         if (!ok) return;
         try {
-            await requestJson(`/api/servers/${server.id}`, { method: "DELETE" });
+            await requestJson(withBase(`/api/servers/${server.id}`), { method: "DELETE" });
             toast(`${server.name} removed`);
         } catch (err) {
             toast(errorMessage(err, "Could not remove the server"), "error");
@@ -47,7 +48,7 @@ export function useServers() {
             if (!ok) return;
         }
         try {
-            await requestJson(`/api/servers/${server.id}`, { method: "PUT", body: { disabled } });
+            await requestJson(withBase(`/api/servers/${server.id}`), { method: "PUT", body: { disabled } });
             toast(disabled ? `Monitoring paused for ${server.name}` : `Monitoring resumed for ${server.name}`);
         } catch (err) {
             toast(errorMessage(err, "Could not update the server"), "error");

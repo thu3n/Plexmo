@@ -3,6 +3,7 @@ import { fetchJson } from "./useStatsData";
 import type { PlaysByType } from "@/lib/stats/overview-stats";
 import type { StreakLeaderboardEntry } from "@/lib/stats/streak-leaderboard";
 import type { ThumbRef } from "@/lib/stats/media-thumbs";
+import { withBase } from "@/lib/base-path";
 
 export type PeakInfo = { count: number; timestamp: number | null };
 
@@ -56,14 +57,14 @@ const buildQuery = (pairs: Record<string, string | number | null | undefined>) =
 // flashes on toggles the cache has already seen).
 export const useOverviewSummary = (days: number, serverId: string | null) =>
     useSWR<OverviewSummaryResponse>(
-        `/api/stats/overview/summary?${buildQuery({ days, serverId })}`,
+        withBase(`/api/stats/overview/summary?${buildQuery({ days, serverId })}`),
         fetchJson,
         SWR_OPTS
     );
 
 export const useTopStreaks = (serverId: string | null, limit = 10) =>
     useSWR<TopStreaksResponse>(
-        `/api/stats/overview/streaks?${buildQuery({ limit, serverId })}`,
+        withBase(`/api/stats/overview/streaks?${buildQuery({ limit, serverId })}`),
         fetchJson,
         SWR_OPTS
     );
@@ -76,7 +77,7 @@ export const useTopMediaBoth = (
     limit = 10
 ) =>
     useSWR<TopMediaBothResponse>(
-        `/api/stats/overview/top-media?${buildQuery({ type, both: 1, days, serverId, limit })}`,
+        withBase(`/api/stats/overview/top-media?${buildQuery({ type, both: 1, days, serverId, limit })}`),
         fetchJson,
         SWR_OPTS
     );

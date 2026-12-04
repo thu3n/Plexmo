@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { useAuthMe } from "@/lib/use-auth-me";
+import { withBase } from "@/lib/base-path";
 
 /**
  * Client-side session guard. The service worker serves the cached "/" shell
@@ -30,7 +31,7 @@ export function SessionGuard() {
         if (status !== HTTP_UNAUTHORIZED || isGuardExempt(pathname)) return;
         // Full navigation (not router.push) so middleware runs; replace avoids a
         // back-button trap into the unauthenticated shell.
-        window.location.replace("/login");
+        window.location.replace(withBase("/login"));
     }, [status, pathname]);
 
     return null;

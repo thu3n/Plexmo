@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import type { PlexSession } from "@/lib/plex";
+import { withBase } from "@/lib/base-path";
 
 export type StreamRule = {
     value: number;
@@ -31,7 +32,7 @@ export const useRuleEnforcement = (sessions: PlexSession[]) => {
     useEffect(() => {
         const fetchRules = async () => {
             try {
-                const rulesRes = await fetch("/api/rules/instances");
+                const rulesRes = await fetch(withBase("/api/rules/instances"));
                 if (rulesRes.ok) {
                     const rules: RuleInstanceSummary[] = await rulesRes.json();
                     const limitRule = rules.find((r) => r.type === "max_concurrent_streams");
@@ -45,9 +46,9 @@ export const useRuleEnforcement = (sessions: PlexSession[]) => {
                         });
 
                         // Fetch users for this rule
-                        const usersRes = await fetch(`/api/rules/${limitRule.id}/users`);
+                        const usersRes = await fetch(withBase(`/api/rules/${limitRule.id}/users`));
                         if (!usersRes.ok) {
-                            const legacyUsersRes = await fetch("/api/rules/max_concurrent_streams/users");
+                            const legacyUsersRes = await fetch(withBase("/api/rules/max_concurrent_streams/users"));
                             if (legacyUsersRes.ok) {
                                 const users: RuleUserSummary[] = await legacyUsersRes.json();
                                 const enabledUsernames = new Set<string>(users.filter((u) => u.enabled).map((u) => u.username));

@@ -7,12 +7,13 @@ import { fetchJsonOrThrow, requestJson } from "@/lib/swr-fetch";
 import { errorMessage, useFeedback } from "@/components/ui/Feedback";
 import { getDefaultSettings } from "@/features/rules/constants";
 import { duplicateRule as cloneRule } from "@/features/rules/utils/ruleList";
+import { withBase } from "@/lib/base-path";
 
 export type { RuleInstance };
 
 export type PersistedRule = RuleInstance & { id: string };
 
-export const RULES_ENDPOINT = "/api/rules/instances";
+export const RULES_ENDPOINT = withBase("/api/rules/instances");
 
 export interface RuleEditorTarget {
     rule: RuleInstance;

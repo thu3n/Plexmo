@@ -7,6 +7,7 @@ import {
     type DiscoveredConnection,
     type DiscoveredResource,
 } from "../lib/discovered-connections";
+import { withBase } from "@/lib/base-path";
 
 const POLL_INTERVAL_MS = 2_000;
 // plex.tv PINs expire after ~15 min; nobody needs that long to click "Allow".
@@ -73,7 +74,7 @@ export function usePlexDiscovery(onReady?: (connections: DiscoveredConnection[])
         setStatus("loading");
         setError(null);
         try {
-            const res = await fetch("/api/plex/resources", { headers: { "X-Plex-Token": token }, cache: "no-store" });
+            const res = await fetch(withBase("/api/plex/resources"), { headers: { "X-Plex-Token": token }, cache: "no-store" });
             const data = (await res.json().catch(() => null)) as { servers?: DiscoveredResource[]; error?: string } | null;
             if (!res.ok) throw new Error(data?.error || `Could not list your Plex servers (${res.status})`);
             if (!mountedRef.current) return;
@@ -93,7 +94,7 @@ export function usePlexDiscovery(onReady?: (connections: DiscoveredConnection[])
                 if (mountedRef.current) setStatus("idle");
                 return;
             }
-            const res = await fetch("/api/auth/plex", {
+            const res = await fetch(withBase("/api/auth/plex"), {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ pinId: pin.id, clientIdentifier: pin.clientIdentifier, mode: "discovery" }),
@@ -121,7 +122,7 @@ export function usePlexDiscovery(onReady?: (connections: DiscoveredConnection[])
         setConnections([]);
         setStatus("authenticating");
         try {
-            const pin = await fetchJsonOrThrow<PinResponse>("/api/auth/plex");
+            const pin = await fetchJsonOrThrow<PinResponse>(withBase("/api/auth/plex"));
             const popup = openCentredPopup(pin.authUrl);
             if (!popup) {
                 fail("The Plex sign-in window was blocked. Allow pop-ups for this site and try again.");

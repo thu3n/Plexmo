@@ -5,6 +5,7 @@ import React, { useEffect, useState } from "react";
 
 import { formatDateTime, formatTime } from "@/lib/format";
 import { getPlayerIconInfo } from "@/lib/platform-icons";
+import { withBase } from "@/lib/base-path";
 // Helpers duplicated/moved from HistoryList for consistency
 
 export const decodeHtmlEntities = (str?: string): string => {
@@ -71,7 +72,7 @@ export const getPlayerIcon = (player: string | undefined, platform: string | und
 
     return (
         <div className={`flex items-center justify-center rounded-sm shadow-sm ${className}`} style={{ backgroundColor: color, minWidth: '20px', minHeight: '20px' }}>
-            <img src={`/images/platforms/${icon}.svg`} alt={player || "Player"} className="w-[70%] h-[70%] object-contain" onError={(e) => { e.currentTarget.src = "/images/platforms/plex.svg"; }} />
+            <img src={withBase(`/images/platforms/${icon}.svg`)} alt={player || "Player"} className="w-[70%] h-[70%] object-contain" onError={(e) => { e.currentTarget.src = withBase("/images/platforms/plex.svg"); }} />
         </div>
     );
 };
@@ -159,7 +160,7 @@ export const historyThumbSrc = (
     const path = entry.freshThumb || details?.thumb;
     if (!path) return null;
     const serverId = entry.serverId || details?.serverId || "";
-    return `/api/image?path=${encodeURIComponent(path)}&serverId=${encodeURIComponent(serverId)}`;
+    return withBase(`/api/image?path=${encodeURIComponent(path)}&serverId=${encodeURIComponent(serverId)}`);
 };
 
 // Standardized Date Format: YYYY-MM-DD HH:MM

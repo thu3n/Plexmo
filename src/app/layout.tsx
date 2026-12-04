@@ -8,6 +8,7 @@ import { SessionGuard } from "@/components/SessionGuard";
 import { FeedbackProvider } from "@/components/ui/Feedback";
 import { APP_BACKGROUND_COLOR } from "@/lib/theme";
 import { APPLE_STARTUP_IMAGES } from "@/lib/pwa-splash";
+import { withBase } from "@/lib/base-path";
 
 // Matches globals.css --background (#05070f) so the standalone PWA status bar / splash
 // blend with the app instead of flashing white. viewportFit "cover" enables the
@@ -33,7 +34,7 @@ function buildMetadata(appName: string): Metadata {
   return {
     title: appName,
     description: "Modern live overview for your Plex server",
-    manifest: "/manifest.webmanifest",
+    manifest: withBase("/manifest.webmanifest"),
     appleWebApp: {
       capable: true,
       statusBarStyle: "black-translucent",

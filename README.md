@@ -102,6 +102,27 @@ npm start
 
 Open [http://localhost:3000](http://localhost:3000) and complete the setup wizard to connect your Plex server.
 
+## Reverse proxy
+
+A subdomain (`plexmo.example.com`) needs no configuration.
+
+To serve Plexmo under a subfolder (`example.com/plexmo`), set `URL_BASE` on the container and forward the path **unchanged** (do not strip the prefix):
+
+```yaml
+    environment:
+      - URL_BASE=/plexmo
+```
+
+```nginx
+location /plexmo {
+    proxy_pass http://plexmo:3000;   # no trailing slash or path: keep /plexmo in the request
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+
+Plexmo then answers at `/plexmo` only (the health check moves to `/plexmo/api/health`). `URL_BASE` is applied when the container starts, so changing it only needs a restart. For a manual (non-Docker) install, set `URL_BASE` before `npm run build` instead.
+
 ## Inviting users
 
 Instead of whitelisting email addresses, owners can generate one-time invite links under **Settings → Access**:

@@ -6,9 +6,10 @@ import { fetchJsonOrThrow } from "@/lib/swr-fetch";
 import { useFeedback } from "@/components/ui/Feedback";
 import { JOBS_SLOW_POLL_MS, selectJobsPollInterval, type JobRecord } from "@/features/settings/lib/jobs-view";
 import type { ScheduledTask } from "@/lib/scheduled-tasks";
+import { withBase } from "@/lib/base-path";
 
-const JOBS_URL = "/api/jobs";
-const SCHEDULED_URL = "/api/jobs/scheduled";
+const JOBS_URL = withBase("/api/jobs");
+const SCHEDULED_URL = withBase("/api/jobs/scheduled");
 const HTTP_CONFLICT = 409;
 
 /**

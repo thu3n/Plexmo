@@ -4,6 +4,7 @@ import { getTaskLastRun } from "./task-runs";
 import { RETENTION_LAST_RUN_KEY } from "./retention-config";
 import { localDateKeyToMs, localMidnight, nextAlignedRun, nextLocalMidnight, nextRunAfter } from "./schedule-math";
 import { ANOMALY_SCAN_INTERVAL_MS, ANOMALY_SCAN_LAST_RUN_KEY } from "./stats/anomalies-config";
+import { withBase } from "@/lib/base-path";
 
 /**
  * Read model of the recurring background work started by instrumentation.ts
@@ -93,7 +94,7 @@ export const getScheduledTasks = (nowMs: number = Date.now()): ScheduledTask[] =
             lastRunDateOnly: false,
             nextRunAt: toIso(nextAlignedRun(processStartMs, LIBRARY_SYNC_INTERVAL_MS, nowMs)),
             jobType: LIBRARY_SYNC_JOB_TYPE,
-            runEndpoint: "/api/libraries/sync",
+            runEndpoint: withBase("/api/libraries/sync"),
         },
         {
             id: "retention",

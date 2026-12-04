@@ -7,6 +7,7 @@ import { fetchJsonOrThrow, requestJson } from "@/lib/swr-fetch";
 import { errorMessage } from "@/components/ui/Feedback";
 import { summarizeDebugResults } from "@/features/rules/utils/debuggerLogic";
 import { RULES_ENDPOINT } from "./useRuleManagement";
+import { withBase } from "@/lib/base-path";
 
 /** The "new" sentinel returns the full user roster with nothing assigned. */
 const USER_ROSTER_URL = `${RULES_ENDPOINT}/new/users`;
@@ -26,7 +27,7 @@ export function useRuleDebugger() {
         setError(null);
         setResults(null);
         try {
-            const data = await requestJson<RuleDebugResult[]>("/api/rules/debug", { method: "POST", body: { userId: user.userId } });
+            const data = await requestJson<RuleDebugResult[]>(withBase("/api/rules/debug"), { method: "POST", body: { userId: user.userId } });
             if (seq === requestSeq.current) setResults(data);
         } catch (err) {
             if (seq === requestSeq.current) setError(errorMessage(err, "Failed to analyze rules"));

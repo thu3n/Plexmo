@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { withBase } from "@/lib/base-path";
 
 export type RestorePhase = "idle" | "uploading" | "restarting" | "error";
 
@@ -25,7 +26,7 @@ export function useBackupRestore() {
     }, []);
 
     const downloadBackup = async () => {
-        const response = await fetch("/api/settings/export");
+        const response = await fetch(withBase("/api/settings/export"));
         if (!response.ok) throw new Error("Export failed");
         const blob = await response.blob();
         const url = window.URL.createObjectURL(blob);
@@ -51,13 +52,13 @@ export function useBackupRestore() {
                 return;
             }
             try {
-                const res = await fetch("/api/setup/status", { cache: "no-store" });
+                const res = await fetch(withBase("/api/setup/status"), { cache: "no-store" });
                 if (res.ok) {
                     // Only navigate once we've seen the app go DOWN first —
                     // otherwise we'd react to the old process pre-exit.
                     if (sawDown) {
                         if (pollRef.current) clearInterval(pollRef.current);
-                        window.location.href = "/login";
+                        window.location.href = withBase("/login");
                     }
                 } else {
                     sawDown = true;
@@ -74,7 +75,7 @@ export function useBackupRestore() {
         try {
             const form = new FormData();
             form.append("file", file);
-            const res = await fetch("/api/settings/import/plexmo", { method: "POST", body: form });
+            const res = await fetch(withBase("/api/settings/import/plexmo"), { method: "POST", body: form });
             const data = await res.json().catch(() => null);
             if (!res.ok) throw new Error(data?.error || "Restore upload failed");
             setPhase("restarting");

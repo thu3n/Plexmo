@@ -1,5 +1,6 @@
 import useSWR from "swr";
 import type { GraphType } from "@/lib/stats/graph-stats";
+import { withBase } from "@/lib/base-path";
 
 export type GraphRow = {
     bucket: string;
@@ -80,14 +81,14 @@ export const useHomeStats = (
     opts?: { media?: boolean }
 ) =>
     useSWR<HomeStatsResponse>(
-        `/api/stats/home?${buildQuery(days, serverId, userId)}${opts?.media === false ? "&media=0" : ""}`,
+        withBase(`/api/stats/home?${buildQuery(days, serverId, userId)}${opts?.media === false ? "&media=0" : ""}`),
         fetchJson,
         { revalidateOnFocus: false, keepPreviousData: true }
     );
 
 export const useGraphData = (type: GraphType, days: number, serverId: string | null, userId?: string) =>
     useSWR<{ type: GraphType; days: number; data: GraphRow[] }>(
-        `/api/stats/graphs?type=${type}&${buildQuery(days, serverId, userId)}`,
+        withBase(`/api/stats/graphs?type=${type}&${buildQuery(days, serverId, userId)}`),
         fetchJson,
         { revalidateOnFocus: false, keepPreviousData: true }
     );

@@ -12,7 +12,14 @@ const PAGES_CACHE_MAX_ENTRIES = 16;
 // Non-shell navigations: how long a cold open may wait on the network before
 // painting the cached page instead.
 const NAVIGATION_NETWORK_TIMEOUT_SECONDS = 2;
-export const ROOT_SHELL_PATH = "/";
+/** URL Base from a worker registration scope: "https://h/" -> "", "https://h/plexmo/" -> "/plexmo". */
+export const basePathFromScope = (scope: string): string => new URL(scope).pathname.replace(/\/$/, "");
+
+// Read from the registration instead of a build-time constant: the URL Base is
+// rewritten at container start, and the scope is what the browser actually uses.
+const workerScope = (globalThis as { registration?: { scope: string } }).registration?.scope;
+export const SW_BASE_PATH = workerScope ? basePathFromScope(workerScope) : "";
+export const ROOT_SHELL_PATH = SW_BASE_PATH || "/";
 
 // History: an earlier NetworkFirst navigation route handed the "/" -> /login 307's
 // *redirected* Response back to top-level navigations, which kicks iOS installed PWAs

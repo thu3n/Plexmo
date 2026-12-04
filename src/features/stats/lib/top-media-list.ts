@@ -1,5 +1,6 @@
 import type { MediaTypeKey, TopMediaItem, TopMediaSort } from "../hooks/useOverviewData";
 import type { ThumbRef } from "@/lib/stats/media-thumbs";
+import { withBase } from "@/lib/base-path";
 
 /**
  * Pure mapping from /api/stats/overview/top-media items to TopList-shaped rows
@@ -25,7 +26,7 @@ export const buildThumbUrl = (
     size?: { w: number; h: number },
 ): string | null =>
     thumb
-        ? `/api/image?path=${encodeURIComponent(thumb.path)}&serverId=${encodeURIComponent(thumb.serverId)}${size ? `&w=${size.w}&h=${size.h}` : ""}`
+        ? withBase(`/api/image?path=${encodeURIComponent(thumb.path)}&serverId=${encodeURIComponent(thumb.serverId)}${size ? `&w=${size.w}&h=${size.h}` : ""}`)
         : null;
 
 export function mapTopMediaToRows(

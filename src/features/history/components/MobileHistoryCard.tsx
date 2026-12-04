@@ -6,6 +6,7 @@ import { formatDateTime, getPlayerIcon, getSplitDisplayTitle, pausedSecondsOf, u
 import clsx from "clsx";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { type HistoryItemProps, type BundledProps } from "./HistoryRow";
+import { withBase } from "@/lib/base-path";
 
 export function MobileHistoryCard({ entry, timeZone, locale, isEditing, isSelected, onToggle, onSelect }: HistoryItemProps) {
     const details = entry.meta_json ? (JSON.parse(entry.meta_json) as PlexSession) : null;
@@ -72,7 +73,7 @@ export function MobileHistoryCard({ entry, timeZone, locale, isEditing, isSelect
                 ) : (
                     <div className="flex h-full w-full items-center justify-center bg-white/5">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img loading="lazy" src={isTV ? "/images/libraries/show.svg" : "/images/libraries/movie.svg"} alt="" className="w-8 h-8 opacity-20" />
+                        <img loading="lazy" src={isTV ? withBase("/images/libraries/show.svg") : withBase("/images/libraries/movie.svg")} alt="" className="w-8 h-8 opacity-20" />
                     </div>
                 )}
                 {/* Progress Bar Overlay */}
@@ -86,7 +87,7 @@ export function MobileHistoryCard({ entry, timeZone, locale, isEditing, isSelect
                 <div className="flex items-center gap-1.5 mb-3">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                        src={isTV ? "/images/libraries/show.svg" : "/images/libraries/movie.svg"}
+                        src={isTV ? withBase("/images/libraries/show.svg") : withBase("/images/libraries/movie.svg")}
                         alt={isTV ? "Series" : "Movie"}
                         className="w-3 h-3 opacity-50 shrink-0"
                     />

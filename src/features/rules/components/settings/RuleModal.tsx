@@ -11,6 +11,7 @@ import NotificationsTab from "./rule-forms/NotificationsTab";
 import ScopeTab from "./rule-forms/ScopeTab";
 import SaveConfirmationDialog from "./rule-forms/SaveConfirmationDialog";
 import SegmentedTabs, { tabId, tabPanelId } from "./ui/SegmentedTabs";
+import { withBase } from "@/lib/base-path";
 
 interface RuleModalProps {
     target: RuleEditorTarget;
@@ -34,7 +35,7 @@ const TAB_LABELS: { value: RuleFormTab; label: string }[] = [
 export default function RuleModal({ target, onClose, onSave }: RuleModalProps) {
     const form = useRuleForm(target, onSave);
     const { data: webhookData } = useSWR<{ webhooks: { id: string; name: string }[] }>(
-        "/api/notifications/webhooks",
+        withBase("/api/notifications/webhooks"),
         fetchJsonOrThrow
     );
 

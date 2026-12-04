@@ -4,6 +4,7 @@ import type { TitleBucket, TitleDetail } from "@/lib/stats/title-detail";
 import type { AlsoWatchedItem } from "@/lib/stats/title-detail-also-watched";
 import type { HeatmapCell, HeatmapSessionsResult } from "@/lib/stats/heatmap-sessions";
 import type { SeriesRow } from "./useStatsV2";
+import { withBase } from "@/lib/base-path";
 
 /** Data hooks for the Statistics v2 drill-downs (title page, compare, heatmap cell, calendar). */
 
@@ -25,7 +26,7 @@ export type TitleDetailResponse = TitleDetail & { days: number; bucket: TitleBuc
 
 export function useTitleDetail(mediaId: number, days: number, serverId: string | null) {
     const { data, error } = useSWR<TitleDetailResponse>(
-        `/api/stats/title/${mediaId}?${query({ days, serverId })}`,
+        withBase(`/api/stats/title/${mediaId}?${query({ days, serverId })}`),
         fetchJson,
         SWR_OPTS,
     );
@@ -34,7 +35,7 @@ export function useTitleDetail(mediaId: number, days: number, serverId: string |
 
 export const useAlsoWatched = (mediaId: number, days: number, serverId: string | null) =>
     useSWR<{ items: AlsoWatchedItem[] }>(
-        `/api/stats/title/${mediaId}/also-watched?${query({ days, serverId })}`,
+        withBase(`/api/stats/title/${mediaId}/also-watched?${query({ days, serverId })}`),
         fetchJson,
         SWR_OPTS,
     ).data?.items;
@@ -45,7 +46,7 @@ type GraphResponse<T> = { data: T[] };
 export function usePreviousSeries(days: number, serverId: string | null, offsetDays: number | null) {
     const monthly = days > MONTHLY_THRESHOLD_DAYS;
     const key = (type: string) =>
-        offsetDays === null ? null : `/api/stats/graphs?${query({ type, days, serverId, offsetDays })}`;
+        offsetDays === null ? null : withBase(`/api/stats/graphs?${query({ type, days, serverId, offsetDays })}`);
     const activity = useSWR<GraphResponse<SeriesRow>>(
         key(monthly ? "plays_by_month" : "plays_by_day"),
         fetchJson,
@@ -63,7 +64,7 @@ export type HeatmapSessionsResponse = HeatmapSessionsResult & HeatmapCell & { da
 
 export const useHeatmapSessions = (cell: HeatmapCell | null, days: number, serverId: string | null) =>
     useSWR<HeatmapSessionsResponse>(
-        cell ? `/api/stats/heatmap-sessions?${query({ weekday: cell.weekday, hour: cell.hour, days, serverId })}` : null,
+        cell ? withBase(`/api/stats/heatmap-sessions?${query({ weekday: cell.weekday, hour: cell.hour, days, serverId })}`) : null,
         fetchJson,
         SWR_OPTS,
     );

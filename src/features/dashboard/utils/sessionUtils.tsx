@@ -1,5 +1,6 @@
 import React from "react";
 import { getPlayerIconInfo } from "@/lib/platform-icons";
+import { withBase } from "@/lib/base-path";
 
 export const stateColor = (state: string) => {
     const s = state?.toLowerCase() || "";
@@ -60,10 +61,10 @@ export const getPlayerIcon = (player: string | undefined, platform: string | und
             title={player || platform}
         >
             <img
-                src={`/images/platforms/${icon}.svg`}
+                src={withBase(`/images/platforms/${icon}.svg`)}
                 alt={player || "Player"}
                 className="w-full h-full object-contain"
-                onError={(e) => { e.currentTarget.src = "/images/platforms/plex.svg"; }}
+                onError={(e) => { e.currentTarget.src = withBase("/images/platforms/plex.svg"); }}
             />
         </div>
     );

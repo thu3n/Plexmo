@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useLanguage } from "@/components/LanguageContext";
 import { isStandaloneDisplayMode } from "@/lib/standalone";
+import { withBase } from "@/lib/base-path";
 
 const POLL_INTERVAL_MS = 2000;
 
@@ -36,7 +37,7 @@ export function usePlexPin({
                 return;
             }
             try {
-                const checkRes = await fetch("/api/auth/plex", {
+                const checkRes = await fetch(withBase("/api/auth/plex"), {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ pinId, clientIdentifier, inviteToken }),
@@ -69,7 +70,7 @@ export function usePlexPin({
         // Installed PWA: never navigate out of scope — device-code flow.
         if (isStandaloneDisplayMode()) {
             try {
-                const res = await fetch("/api/auth/plex?flow=link");
+                const res = await fetch(withBase("/api/auth/plex?flow=link"));
                 if (!res.ok) throw new Error(t("login.error"));
                 const { id, code, clientIdentifier } = await res.json();
                 setLinkCode(code);
@@ -91,7 +92,7 @@ export function usePlexPin({
         }
 
         try {
-            const res = await fetch("/api/auth/plex");
+            const res = await fetch(withBase("/api/auth/plex"));
             if (!res.ok) throw new Error("Failed to start authentication");
             const { id, authUrl, clientIdentifier } = await res.json();
 

@@ -8,6 +8,7 @@ import { SkeletonRows } from "@/components/Skeleton";
 import { useFeedback } from "@/components/ui/Feedback";
 import { fetchJsonOrThrow } from "@/lib/swr-fetch";
 import type { LogLevel, LogLine } from "@/lib/log-buffer";
+import { withBase } from "@/lib/base-path";
 
 const LOGS_POLL_MS = 10_000;
 const LOG_LIMIT = 500;
@@ -33,7 +34,7 @@ export function RecentLogs() {
     const [minLevel, setMinLevel] = useState<LogLevel>("debug");
     const [query, setQuery] = useState("");
     const { data, error, isLoading } = useSWR<{ lines: LogLine[] }>(
-        `/api/settings/logs?level=${minLevel}&limit=${LOG_LIMIT}`,
+        withBase(`/api/settings/logs?level=${minLevel}&limit=${LOG_LIMIT}`),
         fetchJsonOrThrow,
         { refreshInterval: LOGS_POLL_MS, keepPreviousData: true },
     );

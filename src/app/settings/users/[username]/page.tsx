@@ -19,6 +19,7 @@ import { UserDetailTabs, panelId, tabId, type UserDetailTab } from "@/features/u
 import { DEFAULT_PERIOD, daysForPeriod, type PeriodKey } from "@/features/users/lib/periods";
 import { fetchJsonOrThrow } from "@/lib/swr-fetch";
 import { ArrowLeft } from "lucide-react";
+import { withBase } from "@/lib/base-path";
 
 export default function UserStatsPage({ params }: { params: Promise<{ username: string }> }) {
     const { username } = use(params);
@@ -44,7 +45,7 @@ export default function UserStatsPage({ params }: { params: Promise<{ username: 
             : "/settings/users";
 
     const { data: stats, error, mutate } = useSWR<UserStats>(
-        username ? `/api/stats/user?username=${encodeURIComponent(decodedUsername)}` : null,
+        username ? withBase(`/api/stats/user?username=${encodeURIComponent(decodedUsername)}`) : null,
         fetchJsonOrThrow
     );
 

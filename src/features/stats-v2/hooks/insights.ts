@@ -1,6 +1,7 @@
 import useSWR from "swr";
 import { fetchJson } from "@/features/stats/hooks/useStatsData";
 import type { AnomalyListItem } from "@/lib/stats/anomalies-describe";
+import { withBase } from "@/lib/base-path";
 
 /** The API keeps 90 days of incidents; longer stats periods show all of them. */
 export const MAX_ANOMALY_DAYS = 90;
@@ -15,7 +16,7 @@ export function useAnomalies(days: number, serverId: string | null) {
         limit: String(ANOMALY_LIMIT),
     });
     if (serverId) params.set("serverId", serverId);
-    const { data, error } = useSWR<AnomaliesResponse>(`/api/stats/anomalies?${params}`, fetchJson, {
+    const { data, error } = useSWR<AnomaliesResponse>(withBase(`/api/stats/anomalies?${params}`), fetchJson, {
         revalidateOnFocus: false,
         keepPreviousData: true,
     });

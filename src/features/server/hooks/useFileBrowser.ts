@@ -1,6 +1,7 @@
 import { useState } from "react";
 import useSWR from "swr";
 import { fetchJsonOrThrow } from "@/lib/swr-fetch";
+import { withBase } from "@/lib/base-path";
 
 type FileItem = {
     name: string;
@@ -26,7 +27,7 @@ export function useFileBrowser(initialPath: string = "", isOpen: boolean = true)
     }
 
     const { data, error, isLoading } = useSWR<FileResponse>(
-        isOpen ? `/api/filesystem?path=${encodeURIComponent(requestedPath)}` : null,
+        isOpen ? withBase(`/api/filesystem?path=${encodeURIComponent(requestedPath)}`) : null,
         fetchJsonOrThrow,
         // A failed or in-flight navigation keeps showing the last good listing's path.
         { keepPreviousData: true, revalidateOnFocus: false }

@@ -6,6 +6,7 @@ import type { TranscodeReasonsResult, TranscodingClient } from "@/lib/stats/serv
 import type { RelayShareResult } from "@/lib/stats/server-quality-relay";
 import type { StallingClient } from "@/lib/stats/server-quality-stalls";
 import type { WanLoadResult } from "@/lib/stats/server-quality-wan";
+import { withBase } from "@/lib/base-path";
 
 const SWR_OPTS = { revalidateOnFocus: false, keepPreviousData: true };
 
@@ -19,7 +20,7 @@ const qualityUrl = (path: string, days: number, serverId: string | null, limit?:
     const params = new URLSearchParams({ days: String(days) });
     if (serverId) params.set("serverId", serverId);
     if (limit !== undefined) params.set("limit", String(limit));
-    return `/api/stats/quality/${path}?${params.toString()}`;
+    return withBase(`/api/stats/quality/${path}?${params.toString()}`);
 };
 
 export const useTranscodeReasons = (days: number, serverId: string | null) =>
@@ -50,7 +51,7 @@ export function useUploadCapacityEditor(onSaved: () => void) {
         setSaving(true);
         setError(null);
         try {
-            const response = await fetch("/api/stats/quality/capacity", {
+            const response = await fetch(withBase("/api/stats/quality/capacity"), {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ mbps }),

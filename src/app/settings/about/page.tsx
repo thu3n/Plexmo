@@ -6,9 +6,10 @@ import { VersionCard, type VersionInfo } from "@/features/settings/components/ab
 import { ProjectInfoCard } from "@/features/settings/components/about/ProjectInfoCard";
 import { SystemCard } from "@/features/settings/components/about/SystemCard";
 import { fetchJsonOrThrow } from "@/lib/swr-fetch";
+import { withBase } from "@/lib/base-path";
 
 export default function AboutPage() {
-    const { data, isLoading } = useSWR<VersionInfo>("/api/version", fetchJsonOrThrow, { revalidateOnFocus: false });
+    const { data, isLoading } = useSWR<VersionInfo>(withBase("/api/version"), fetchJsonOrThrow, { revalidateOnFocus: false });
 
     return (
         <div className="space-y-8">

@@ -9,6 +9,7 @@ import { stateColor } from "../utils/sessionUtils";
 import { SessionElapsedTime, SessionPausedFor, SessionProgressBar } from "./SessionProgress";
 import { SessionDetailRows } from "./SessionDetailRows";
 import { useSessionActions } from "../hooks/useSessionActions";
+import { withBase } from "@/lib/base-path";
 
 // The poster column is 168x252 CSS px. Requesting 3x that from the PMS photo
 // transcoder keeps it sharp on high-DPR screens, while sparing the browser a
@@ -49,7 +50,7 @@ const SessionCardInner = ({ session, serverColor, isLimitExceeded }: { session: 
     };
 
     const posterSrc = session.thumb
-        ? `/api/image?path=${encodeURIComponent(session.thumb)}&serverId=${session.serverId || ""}&w=${POSTER_SRC_WIDTH}&h=${POSTER_SRC_HEIGHT}`
+        ? withBase(`/api/image?path=${encodeURIComponent(session.thumb)}&serverId=${session.serverId || ""}&w=${POSTER_SRC_WIDTH}&h=${POSTER_SRC_HEIGHT}`)
         : null;
 
     return (
@@ -125,7 +126,7 @@ const SessionCardInner = ({ session, serverColor, isLimitExceeded }: { session: 
                     ) : (
                         <div className="flex h-full w-full items-center justify-center">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src="/images/Plexmo_icon.png" alt="No Poster" className="h-16 w-16 object-contain opacity-20 grayscale" />
+                            <img src={withBase("/images/Plexmo_icon.png")} alt="No Poster" className="h-16 w-16 object-contain opacity-20 grayscale" />
                         </div>
                     )}
                     <div className="absolute top-2 right-2 shadow-lg" title={session.player}>

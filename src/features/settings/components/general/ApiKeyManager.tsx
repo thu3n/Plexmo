@@ -7,8 +7,9 @@ import { SettingsCard } from "@/features/settings/components/ui/SettingsShell";
 import { Skeleton } from "@/components/Skeleton";
 import { errorMessage, useFeedback } from "@/components/ui/Feedback";
 import { fetchJsonOrThrow, requestJson } from "@/lib/swr-fetch";
+import { withBase } from "@/lib/base-path";
 
-const API_KEY_URL = "/api/settings/apikey";
+const API_KEY_URL = withBase("/api/settings/apikey");
 const COPIED_FEEDBACK_MS = 2000;
 /** Characters left visible at each end of a masked key, so owners can tell keys apart. */
 const MASK_VISIBLE_CHARS = 4;

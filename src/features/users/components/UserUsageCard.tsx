@@ -5,6 +5,7 @@ import { MoreHorizontal } from "lucide-react";
 import { TopList, type TopListItem } from "@/features/stats/components/TopList";
 import { getPlayerIconInfo } from "@/lib/platform-icons";
 import type { UserStats } from "@/lib/user_stats";
+import { withBase } from "@/lib/base-path";
 
 type UsageMode = "platforms" | "players";
 
@@ -20,7 +21,7 @@ function UsageIcon({ name }: { name: string }) {
             style={{ backgroundColor: color }}
         >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`/images/platforms/${icon}.svg`} alt={name} className="h-5 w-5 invert brightness-0" />
+            <img src={withBase(`/images/platforms/${icon}.svg`)} alt={name} className="h-5 w-5 invert brightness-0" />
         </span>
     );
 }

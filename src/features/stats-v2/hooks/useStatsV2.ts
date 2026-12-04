@@ -7,6 +7,7 @@ import { fetchJson, useGraphData, type HomeStatsResponse } from "@/features/stat
 import type { OverviewSummaryResponse } from "@/features/stats/hooks/useOverviewData";
 import type { TrendingMediaItem, TrendingMediaType } from "@/lib/stats/trending-media";
 import { ALL_TIME_DAYS } from "@/features/stats/lib/stats-periods";
+import { withBase } from "@/lib/base-path";
 
 /** Above a year of data, daily buckets are noise — series go monthly. */
 const MONTHLY_THRESHOLD_DAYS = 365;
@@ -38,7 +39,7 @@ const isMonthly = (days: number) => days > MONTHLY_THRESHOLD_DAYS;
 
 export const useSummary = (days: number, serverId: string | null) =>
     useSWR<SummaryWithPrevious>(
-        `/api/stats/overview/summary?${query({ days, serverId, previous: days < ALL_TIME_DAYS ? 1 : null })}`,
+        withBase(`/api/stats/overview/summary?${query({ days, serverId, previous: days < ALL_TIME_DAYS ? 1 : null })}`),
         fetchJson,
         SWR_OPTS,
     ).data;
@@ -82,7 +83,7 @@ export function useTranscodeDetails(days: number, serverId: string | null) {
 }
 
 export const useHomeLight = (days: number, serverId: string | null, limit?: number) =>
-    useSWR<HomeStatsResponse>(`/api/stats/home?${query({ days, serverId, media: 0, limit })}`, fetchJson, SWR_OPTS)
+    useSWR<HomeStatsResponse>(withBase(`/api/stats/home?${query({ days, serverId, media: 0, limit })}`), fetchJson, SWR_OPTS)
         .data;
 
 /**
@@ -94,21 +95,21 @@ export const trendingDaysFor = (days: number) => (days >= ALL_TIME_DAYS ? TRENDI
 
 export const useTrending = (type: TrendingMediaType, days: number, serverId: string | null, limit: number) =>
     useSWR<{ items: TrendingMediaItem[] }>(
-        `/api/stats/overview/trending?${query({ type, days: trendingDaysFor(days), serverId, limit })}`,
+        withBase(`/api/stats/overview/trending?${query({ type, days: trendingDaysFor(days), serverId, limit })}`),
         fetchJson,
         SWR_OPTS,
     ).data?.items;
 
 export const useServers = () =>
-    useSWR<{ servers: PublicServer[] }>("/api/servers", fetchJson, SWR_OPTS).data?.servers ?? [];
+    useSWR<{ servers: PublicServer[] }>(withBase("/api/servers"), fetchJson, SWR_OPTS).data?.servers ?? [];
 
 /** Live health + CPU/RAM; both routes are owner-only, so viewers skip the requests. */
 export function useServerLive() {
     const { user } = useAuthMe();
     const isOwner = user?.role === "owner";
-    const health = useSWR<ServerHealthResponse>(isOwner ? "/api/servers/status" : null, fetchJson, SWR_OPTS).data;
+    const health = useSWR<ServerHealthResponse>(isOwner ? withBase("/api/servers/status") : null, fetchJson, SWR_OPTS).data;
     const resources = useSWR<{ servers: ServerResources[] }>(
-        isOwner ? "/api/servers/resources" : null,
+        isOwner ? withBase("/api/servers/resources") : null,
         fetchJson,
         { ...SWR_OPTS, refreshInterval: RESOURCES_REFRESH_MS },
     ).data;

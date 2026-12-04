@@ -6,6 +6,7 @@ import useSWR from "swr";
 import { useLanguage } from "@/components/LanguageContext";
 import { RuleHistoryModal } from "@/features/rules/components/RuleHistoryModal";
 import type { PersistedRuleInstance } from "@/lib/rules/types";
+import { withBase } from "@/lib/base-path";
 
 type ServerRuleState = Record<string, { enabled: boolean; servers: Array<{ serverId: string; name: string }> }>;
 
@@ -19,7 +20,7 @@ export function UserRulesTab({ username }: { username: string }) {
     const [selectedRule, setSelectedRule] = useState<string | null>(null);
 
     const { data: history } = useSWR<{ id: number, ruleKey: string, triggeredAt: string, endedAt?: string, details: string }[]>(
-        `/api/users/${encodeURIComponent(username)}/rules/history`,
+        withBase(`/api/users/${encodeURIComponent(username)}/rules/history`),
         async (url: string) => {
             const res = await fetch(url);
             if (!res.ok) throw new Error("Failed");
@@ -31,8 +32,8 @@ export function UserRulesTab({ username }: { username: string }) {
         const load = async () => {
             try {
                 const [rulesRes, userRes] = await Promise.all([
-                    fetch("/api/rules/instances"),
-                    fetch(`/api/users/${encodeURIComponent(username)}/rules`)
+                    fetch(withBase("/api/rules/instances")),
+                    fetch(withBase(`/api/users/${encodeURIComponent(username)}/rules`))
                 ]);
 
                 if (rulesRes.ok) {
@@ -60,7 +61,7 @@ export function UserRulesTab({ username }: { username: string }) {
         setUserRules(prev => enabled ? [...prev, ruleKey] : prev.filter(k => k !== ruleKey));
 
         try {
-            await fetch(`/api/rules/${ruleKey}/users`, {
+            await fetch(withBase(`/api/rules/${ruleKey}/users`), {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ userId, enabled })

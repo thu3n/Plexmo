@@ -5,6 +5,7 @@ import { Check, Link2 } from "lucide-react";
 import type { WrappedData } from "@/lib/stats/wrapped";
 import { buildShareUrl, formatWrappedHours } from "../../lib/wrapped-format";
 import { StoryCard } from "./StoryCard";
+import { BASE_PATH } from "@/lib/base-path";
 
 const COPIED_RESET_MS = 2000;
 
@@ -22,7 +23,7 @@ export function OutroCard({ data }: { data: WrappedData }) {
     const hours = formatWrappedHours(data.totals.seconds);
 
     const copy = async () => {
-        const url = buildShareUrl(window.location.origin, data.userId, data.year);
+        const url = buildShareUrl(window.location.origin + BASE_PATH, data.userId, data.year);
         try {
             await navigator.clipboard.writeText(url);
             setCopied("ok");

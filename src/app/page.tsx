@@ -12,6 +12,7 @@ import { HeaderNav } from "@/components/HeaderNav";
 import { useDashboardData } from "@/features/dashboard/hooks/useDashboardData";
 import { useRuleEnforcement } from "@/features/dashboard/hooks/useRuleEnforcement";
 import { useDashboardStatistics } from "@/features/dashboard/hooks/useDashboardStatistics";
+import { withBase } from "@/lib/base-path";
 
 export default function Home() {
   const { t } = useLanguage();
@@ -79,7 +80,7 @@ export default function Home() {
             <div className="flex h-10 w-10 items-center justify-center shrink-0">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/images/Plexmo_icon.png"
+                src={withBase("/images/Plexmo_icon.png")}
                 alt="Plexmo"
                 className="h-full w-full object-contain rounded-lg"
               />

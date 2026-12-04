@@ -10,6 +10,7 @@ import { X } from "lucide-react";
 import clsx from "clsx";
 import { useLanguage } from "@/components/LanguageContext";
 import Link from "next/link";
+import { withBase } from "@/lib/base-path";
 
 export function HistoryModal({ entry, onClose, onOpenStats }: {
     entry: HistoryEntry;
@@ -114,7 +115,7 @@ export function HistoryModal({ entry, onClose, onOpenStats }: {
                             ) : (
                                 <div className="flex h-full w-full items-center justify-center bg-slate-900">
                                     <img
-                                        src="/images/Plexmo_icon.png"
+                                        src={withBase("/images/Plexmo_icon.png")}
                                         alt="No Poster"
                                         className="h-24 w-24 object-contain opacity-20 grayscale"
                                     />
@@ -135,7 +136,7 @@ export function HistoryModal({ entry, onClose, onOpenStats }: {
                                 {subTitle && (
                                     <div className="flex items-center gap-2 mb-4">
                                         <img
-                                            src={isTV ? "/images/libraries/show.svg" : "/images/libraries/movie.svg"}
+                                            src={isTV ? withBase("/images/libraries/show.svg") : withBase("/images/libraries/movie.svg")}
                                             alt={isTV ? "Series" : "Movie"}
                                             className="w-4 h-4 opacity-70"
                                         />

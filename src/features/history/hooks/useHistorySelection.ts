@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { HistoryEntry } from "@/lib/history";
+import { withBase } from "@/lib/base-path";
 
 export function useHistorySelection(onDeleteSuccess?: () => void) {
     const router = useRouter();
@@ -30,7 +31,7 @@ export function useHistorySelection(onDeleteSuccess?: () => void) {
         if (!confirm(`Are you sure you want to delete ${selectedIds.size} items?`)) return;
         setIsDeleting(true);
         try {
-            await fetch("/api/history", {
+            await fetch(withBase("/api/history"), {
                 method: "DELETE",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ ids: Array.from(selectedIds) }),

@@ -5,6 +5,7 @@ import { formatDate } from "@/lib/format";
 import { ScrollStripArrows } from "@/components/ScrollStripArrows";
 import { useDragScroll } from "@/lib/use-drag-scroll";
 import { edgeMaskClass, useScrollEdges } from "@/lib/use-scroll-edges";
+import { withBase } from "@/lib/base-path";
 
 /**
  * Recently played posters: one horizontally scrolling strip at every
@@ -41,7 +42,7 @@ export function UserRecentlyPlayed({
                                 {(entry.thumb || entry.parentThumb) ? (
                                     // eslint-disable-next-line @next/next/no-img-element
                                     <img
-                                        src={`/api/image?path=${encodeURIComponent(entry.parentThumb || entry.thumb || "")}&serverId=${entry.serverId}`}
+                                        src={withBase(`/api/image?path=${encodeURIComponent(entry.parentThumb || entry.thumb || "")}&serverId=${entry.serverId}`)}
                                         alt={entry.title}
                                         className="h-full w-full object-cover"
                                     />
@@ -49,7 +50,7 @@ export function UserRecentlyPlayed({
                                     <div className="flex h-full w-full items-center justify-center bg-slate-800">
                                         {/* eslint-disable-next-line @next/next/no-img-element */}
                                         <img
-                                            src="/images/Plexmo_icon.png"
+                                            src={withBase("/images/Plexmo_icon.png")}
                                             alt="No Poster"
                                             className="h-12 w-12 object-contain opacity-20 grayscale"
                                         />

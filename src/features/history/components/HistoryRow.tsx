@@ -8,6 +8,7 @@ import { formatDateTime, formatTime, getPlayerIcon, getSplitDisplayTitle, paused
 import clsx from "clsx";
 import { ChevronDown, ChevronRight, CornerDownRight } from "lucide-react";
 import { useLanguage } from "@/components/LanguageContext";
+import { withBase } from "@/lib/base-path";
 
 export interface HistoryItemProps {
     entry: HistoryEntry;
@@ -112,7 +113,7 @@ export function HistoryRow({ entry, timeZone, locale, isEditing, isSelected, onT
                             <div className="flex items-center gap-1.5 min-w-0">
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                 <img
-                                    src={isTV ? "/images/libraries/show.svg" : "/images/libraries/movie.svg"}
+                                    src={isTV ? withBase("/images/libraries/show.svg") : withBase("/images/libraries/movie.svg")}
                                     alt={isTV ? "Series" : "Movie"}
                                     className="w-3 h-3 opacity-50 shrink-0"
                                 />
@@ -245,7 +246,7 @@ export function BundledHistoryRow({ bundle, timeZone, locale, isEditing, selecte
                             {subTitle && (
                                 <div className="flex items-center gap-1.5 min-w-0">
                                     <img
-                                        src={isTV ? "/images/libraries/show.svg" : "/images/libraries/movie.svg"}
+                                        src={isTV ? withBase("/images/libraries/show.svg") : withBase("/images/libraries/movie.svg")}
                                         alt={isTV ? "Series" : "Movie"}
                                         className="w-3 h-3 opacity-50 shrink-0"
                                     />

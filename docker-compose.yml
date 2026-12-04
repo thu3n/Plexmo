@@ -7,6 +7,9 @@ services:
     environment:
       - TZ=Europe/Stockholm
       - PORT=3000
+      # Serving under a subfolder behind a reverse proxy (example.com/plexmo)?
+      # Set the path here; leave unset for a domain or subdomain.
+      # - URL_BASE=/plexmo
     ports:
       - "3000:3000"
     volumes:

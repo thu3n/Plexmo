@@ -8,6 +8,7 @@ import { UserMenu } from "@/components/UserMenu";
 import { useLanguage } from "@/components/LanguageContext";
 import { SETTINGS_NAV_ITEMS as navItems } from "@/features/settings/lib/nav-items";
 import { resolveNavLabel } from "@/features/settings/lib/nav-label";
+import { withBase } from "@/lib/base-path";
 
 export function SettingsSidebar() {
     const pathname = usePathname();
@@ -20,7 +21,7 @@ export function SettingsSidebar() {
                     <div className="h-10 w-10 flex items-center justify-center shrink-0">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
-                            src="/images/Plexmo_icon.png"
+                            src={withBase("/images/Plexmo_icon.png")}
                             alt="Plexmo"
                             className="h-full w-full object-contain rounded-lg group-hover:scale-110 transition-all duration-300"
                         />

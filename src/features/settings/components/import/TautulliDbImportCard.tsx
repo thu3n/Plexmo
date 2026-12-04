@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import useSWR from "swr";
 import { FileArchive, Loader2, CheckCircle2, XCircle } from "lucide-react";
 import { SettingsCard } from "@/features/settings/components/ui/SettingsShell";
+import { withBase } from "@/lib/base-path";
 
 type DbInfo = {
     rowCount: number;
@@ -30,7 +31,7 @@ export default function TautulliDbImportCard() {
     const [busy, setBusy] = useState(false);
     const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-    const { data: serversData } = useSWR<{ servers: { id: string; name: string }[] }>("/api/servers", fetcher);
+    const { data: serversData } = useSWR<{ servers: { id: string; name: string }[] }>(withBase("/api/servers"), fetcher);
     const plexmoServers = serversData?.servers ?? [];
 
     useEffect(() => () => { if (pollRef.current) clearInterval(pollRef.current); }, []);
@@ -38,7 +39,7 @@ export default function TautulliDbImportCard() {
     const check = async () => {
         setBusy(true); setError(null); setInfo(null); setJob(null);
         try {
-            const res = await fetch("/api/settings/import/tautulli/db", {
+            const res = await fetch(withBase("/api/settings/import/tautulli/db"), {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ path, checkOnly: true }),
@@ -57,7 +58,7 @@ export default function TautulliDbImportCard() {
     const start = async () => {
         setBusy(true); setError(null);
         try {
-            const res = await fetch("/api/settings/import/tautulli/db", {
+            const res = await fetch(withBase("/api/settings/import/tautulli/db"), {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ path, serverMapping: mapping }),
@@ -66,7 +67,7 @@ export default function TautulliDbImportCard() {
             if (!res.ok) throw new Error(data.error || "Import failed to start");
             setJob({ id: data.jobId, status: "running", progress: 0 });
             pollRef.current = setInterval(async () => {
-                const jobRes = await fetch(`/api/jobs/${data.jobId}`);
+                const jobRes = await fetch(withBase(`/api/jobs/${data.jobId}`));
                 if (!jobRes.ok) return;
                 const j = (await jobRes.json()).job as Job;
                 setJob(j);

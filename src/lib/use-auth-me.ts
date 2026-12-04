@@ -1,6 +1,7 @@
 "use client";
 
 import useSWR from "swr";
+import { withBase } from "@/lib/base-path";
 
 /** Whitelisted session payload from /api/auth/me (never the Plex accessToken). */
 export type AuthMeUser = {
@@ -35,7 +36,7 @@ const authMeFetcher = async (url: string): Promise<AuthMeResponse> => {
 };
 
 export function useAuthMe() {
-    const { data, error, mutate } = useSWR<AuthMeResponse>("/api/auth/me", authMeFetcher);
+    const { data, error, mutate } = useSWR<AuthMeResponse>(withBase("/api/auth/me"), authMeFetcher);
     return {
         user: data?.user,
         /** HTTP status of a failed auth check (e.g. 401), undefined while ok/loading. */

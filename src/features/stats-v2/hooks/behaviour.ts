@@ -5,6 +5,7 @@ import type { CompletionStats } from "@/lib/stats/viewing-behaviour-completion";
 import type { BingeStats } from "@/lib/stats/viewing-behaviour-binge";
 import type { AbandonedStats } from "@/lib/stats/viewing-behaviour-abandoned";
 import type { PauseStats } from "@/lib/stats/viewing-behaviour-pauses";
+import { withBase } from "@/lib/base-path";
 
 const SWR_OPTS = { revalidateOnFocus: false, keepPreviousData: true };
 
@@ -19,7 +20,7 @@ const behaviourUrl = (
 ) => {
     const params = new URLSearchParams({ ...extra, days: String(days), limit: String(limit) });
     if (serverId) params.set("serverId", serverId);
-    return `/api/stats/behaviour/${metric}?${params.toString()}`;
+    return withBase(`/api/stats/behaviour/${metric}?${params.toString()}`);
 };
 
 const useBehaviour = <T>(url: string) =>

@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/Skeleton";
 import { useFeedback } from "@/components/ui/Feedback";
 import { fetchJsonOrThrow } from "@/lib/swr-fetch";
 import type { SystemInfo } from "@/lib/system-info";
+import { withBase } from "@/lib/base-path";
 
 const BYTES_PER_MB = 1024 * 1024;
 const SECONDS_PER_HOUR = 3600;
@@ -48,7 +49,7 @@ function Fact({ label, value }: { label: string; value: string }) {
 /** Owner-only runtime facts; renders nothing for other roles (the route returns 403). */
 export function SystemCard({ version }: { version: string | undefined }) {
     const { toast } = useFeedback();
-    const { data, error, isLoading } = useSWR<SystemInfo>("/api/settings/system", fetchJsonOrThrow, {
+    const { data, error, isLoading } = useSWR<SystemInfo>(withBase("/api/settings/system"), fetchJsonOrThrow, {
         revalidateOnFocus: false,
         shouldRetryOnError: false,
     });

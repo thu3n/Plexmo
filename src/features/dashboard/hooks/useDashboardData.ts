@@ -2,6 +2,7 @@ import useSWR from "swr";
 import { useEffect } from "react";
 import type { PlexSession, SessionSummary } from "@/lib/plex";
 import type { PublicServer } from "@/lib/servers";
+import { withBase } from "@/lib/base-path";
 
 type DashboardResponse = {
     sessions: PlexSession[];
@@ -37,16 +38,16 @@ export const useDashboardData = () => {
         data: serversData,
         error: serversError,
         isLoading: serversLoading,
-    } = useSWR<ServersResponse>("/api/servers", fetchJson);
+    } = useSWR<ServersResponse>(withBase("/api/servers"), fetchJson);
 
     useEffect(() => {
         // Redirect to setup if we have loaded servers but found none
         if (!serversLoading && serversData && serversData.servers.length === 0) {
-            window.location.href = "/setup";
+            window.location.href = withBase("/setup");
         }
     }, [serversLoading, serversData]);
 
-    const dashboardKey = "/api/dashboard";
+    const dashboardKey = withBase("/api/dashboard");
 
     const {
         data,

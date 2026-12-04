@@ -19,14 +19,15 @@ import {
     type DirectoryFilters,
     type DirectorySort,
 } from "../lib/directory-query";
+import { withBase } from "@/lib/base-path";
 
 type ToggleFilter = "adminOnly" | "inactiveOnly";
 
 /** Data, view state and the Plex sync action behind the users directory. */
 export function useUsersDirectory() {
     const { toast } = useFeedback();
-    const usersSwr = useSWR<{ users: DirectoryUserRow[] }>("/api/users", fetchJsonOrThrow);
-    const { data: serversData } = useSWR<{ servers: PublicServer[] }>("/api/servers", fetchJsonOrThrow);
+    const usersSwr = useSWR<{ users: DirectoryUserRow[] }>(withBase("/api/users"), fetchJsonOrThrow);
+    const { data: serversData } = useSWR<{ servers: PublicServer[] }>(withBase("/api/servers"), fetchJsonOrThrow);
 
     const [storedServerId, setServerId] = useUsersServerFilter();
     const [storedSort, setStoredSort] = useUsersSortPreference();
@@ -81,7 +82,7 @@ export function useUsersDirectory() {
         if (isSyncing) return;
         setIsSyncing(true);
         try {
-            const result = await requestJson<{ count: number }>("/api/users", { method: "POST" });
+            const result = await requestJson<{ count: number }>(withBase("/api/users"), { method: "POST" });
             await usersSwr.mutate();
             toast(`Synced ${result.count} server membership${result.count === 1 ? "" : "s"} from Plex.`);
         } catch (err) {

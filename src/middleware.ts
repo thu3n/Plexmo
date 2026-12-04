@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import { verifyToken } from "@/lib/jwt";
 import { isWizardAllowedApi } from "@/lib/wizard-allowlist";
 import { isPublicPath, isStaticAssetPath } from "@/lib/middleware-paths";
+import { APP_ROOT, withBase } from "@/lib/base-path";
 
 export async function middleware(request: NextRequest) {
     const { pathname } = request.nextUrl;
@@ -30,7 +31,7 @@ export async function middleware(request: NextRequest) {
 
     const fetchConfigured = async (): Promise<boolean | null> => {
         try {
-            const setupRes = await fetch(`${localApiUrl}/api/setup/status`, { cache: 'no-store' });
+            const setupRes = await fetch(`${localApiUrl}${withBase("/api/setup/status")}`, { cache: 'no-store' });
             if (setupRes.ok) {
                 const { configured } = await setupRes.json();
                 return configured === true;
@@ -77,13 +78,13 @@ export async function middleware(request: NextRequest) {
             response = NextResponse.next();
         } else {
             // Redirect everything else to /setup
-            response = NextResponse.redirect(new URL("/setup", request.url));
+            response = NextResponse.redirect(new URL(withBase("/setup"), request.url));
         }
     }
     // 2. If Configured, Prevent access to /setup
     else if (pathname.startsWith("/setup")) {
         // console.log("[Middleware] Configured but on /setup -> Redirecting to /login");
-        response = NextResponse.redirect(new URL("/login", request.url));
+        response = NextResponse.redirect(new URL(withBase("/login"), request.url));
     }
     // 3. Normal App Logic (Auth)
     else {
@@ -110,7 +111,7 @@ export async function middleware(request: NextRequest) {
             } else if (pathname.startsWith("/invite")) {
                 response = NextResponse.next();
             } else {
-                response = NextResponse.redirect(new URL("/invite/continue", request.url));
+                response = NextResponse.redirect(new URL(withBase("/invite/continue"), request.url));
             }
         }
         // If user is NOT logged in and tries to access a protected route.
@@ -121,11 +122,11 @@ export async function middleware(request: NextRequest) {
         else if (!user && !isPublicPath(pathname)) {
             response = pathname.startsWith("/api/")
                 ? NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-                : NextResponse.redirect(new URL("/login", request.url));
+                : NextResponse.redirect(new URL(withBase("/login"), request.url));
         }
         // If user IS logged in and tries to access Login page -> Redirect to Dashboard
         else if (user && pathname === "/login") {
-            response = NextResponse.redirect(new URL("/", request.url));
+            response = NextResponse.redirect(new URL(APP_ROOT, request.url));
         } else {
             response = NextResponse.next();
         }
@@ -158,6 +159,9 @@ export const config = {
          * - favicon.ico (favicon file)
          * - api/settings/import/plexmo (bypass body size limit for large imports)
          */
+        // The bare root, listed explicitly: under a URL Base the pattern below
+        // compiles to "^/base/..." and misses "/base" itself.
+        "/",
         "/((?!_next/static|_next/image|favicon.ico|api/settings/import/plexmo).*)",
     ],
 };

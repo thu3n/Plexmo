@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { fetchJson } from "@/features/stats/hooks/useStatsData";
 import type { WrappedData } from "@/lib/stats/wrapped";
 import type { WrappedPerson } from "@/lib/stats/wrapped-people";
+import { withBase } from "@/lib/base-path";
 
 export type WrappedResponse = {
     wrapped: WrappedData;
@@ -32,7 +33,7 @@ export function useWrapped() {
     const query = params.toString();
 
     const { data, error, isLoading } = useSWR<WrappedResponse>(
-        `/api/stats/wrapped${query ? `?${query}` : ""}`,
+        withBase(`/api/stats/wrapped${query ? `?${query}` : ""}`),
         fetchJson,
         { revalidateOnFocus: false, keepPreviousData: true },
     );

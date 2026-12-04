@@ -1,3 +1,4 @@
+import { withBase } from "@/lib/base-path";
 /**
  * Avatar URLs point at third-party origins (plex.tv, previously ui-avatars.com).
  * A client whose route to such an origin is broken stalls those image loads for
@@ -29,10 +30,10 @@ export function avatarSrc(
     serverId?: string,
 ): string {
     if (thumb && thumb.startsWith("http")) {
-        return `/api/image?path=${encodeURIComponent(thumb)}`;
+        return withBase(`/api/image?path=${encodeURIComponent(thumb)}`);
     }
     if (thumb && serverId) {
-        return `/api/image?path=${encodeURIComponent(thumb)}&serverId=${encodeURIComponent(serverId)}`;
+        return withBase(`/api/image?path=${encodeURIComponent(thumb)}&serverId=${encodeURIComponent(serverId)}`);
     }
-    return `/api/avatar-fallback?name=${encodeURIComponent(fallbackName)}`;
+    return withBase(`/api/avatar-fallback?name=${encodeURIComponent(fallbackName)}`);
 }

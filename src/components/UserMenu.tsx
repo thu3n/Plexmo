@@ -6,6 +6,7 @@ import { useLanguage } from "@/components/LanguageContext";
 import { useDesktopNavMode } from "@/lib/desktop-nav-preference";
 import { useAuthMe } from "@/lib/use-auth-me";
 import { avatarSrc } from "@/lib/avatar";
+import { withBase } from "@/lib/base-path";
 
 type UserMenuProps = {
     align?: "top-right" | "bottom-left";
@@ -42,8 +43,8 @@ export function UserMenu({ align = "top-right" }: UserMenuProps) {
     const menuRef = useRef<HTMLDivElement>(null);
 
     const handleLogout = async () => {
-        await fetch("/api/auth/logout", { method: "POST" });
-        window.location.href = "/login"; // Full reload to clear state
+        await fetch(withBase("/api/auth/logout"), { method: "POST" });
+        window.location.href = withBase("/login"); // Full reload to clear state
     };
 
     // Click outside to close

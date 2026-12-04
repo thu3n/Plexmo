@@ -1,15 +1,16 @@
 import type { AllowedUserView } from "@/lib/access";
 import type { InviteView } from "@/lib/invites";
 import type { PublicServer } from "@/lib/servers";
+import { withBase } from "@/lib/base-path";
 
 /** Wire shapes of the Access settings APIs (tokenHash is stripped server-side). */
 export type InviteItem = Omit<InviteView, "tokenHash">;
 export type AllowedUserItem = AllowedUserView;
 export type ServerOption = Pick<PublicServer, "id" | "name" | "archived" | "baseUrl">;
 
-export const INVITES_KEY = "/api/settings/invites";
-export const ACCESS_KEY = "/api/settings/access";
-export const SERVERS_KEY = "/api/servers";
+export const INVITES_KEY = withBase("/api/settings/invites");
+export const ACCESS_KEY = withBase("/api/settings/access");
+export const SERVERS_KEY = withBase("/api/servers");
 
 /** Date + time in the viewer's own locale (not a hardcoded one). */
 export const formatDateTime = (iso: string | null): string => {

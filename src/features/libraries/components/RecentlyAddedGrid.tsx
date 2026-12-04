@@ -5,6 +5,7 @@ import { ScrollStripArrows } from "@/components/ScrollStripArrows";
 import { useDragScroll } from "@/lib/use-drag-scroll";
 import { edgeMaskClass, useScrollEdges } from "@/lib/use-scroll-edges";
 import type { RecentItem } from "../types";
+import { withBase } from "@/lib/base-path";
 
 const SKELETON_CARD_COUNT = 10;
 
@@ -46,7 +47,7 @@ function PosterCard({ item }: { item: RecentItem }) {
             {item.thumb ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                    src={`/api/image?path=${encodeURIComponent(item.thumb)}&serverId=${item.serverId}`}
+                    src={withBase(`/api/image?path=${encodeURIComponent(item.thumb)}&serverId=${item.serverId}`)}
                     alt={item.title}
                     loading="lazy"
                     className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
@@ -55,7 +56,7 @@ function PosterCard({ item }: { item: RecentItem }) {
                 <div className="flex h-full w-full items-center justify-center bg-slate-900">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                        src="/images/Plexmo_icon.png"
+                        src={withBase("/images/Plexmo_icon.png")}
                         alt="No Poster"
                         className="h-12 w-12 object-contain opacity-20 grayscale"
                     />

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { type PlexResource, flattenResources } from "@/lib/plex-utils";
+import { withBase } from "@/lib/base-path";
 
 /**
  * Server-connection state for the setup/invite wizard: plex.tv discovery,
@@ -35,7 +36,7 @@ export function useServerSetup({
         setIsLoadingServers(true);
         setConfigError(null);
         try {
-            const res = await fetch("/api/plex/resources");
+            const res = await fetch(withBase("/api/plex/resources"));
             if (res.status === 401) {
                 await onUnauthorized();
                 return;
@@ -82,7 +83,7 @@ export function useServerSetup({
         setTestResult(null);
         setConfigError(null);
         try {
-            const res = await fetch("/api/servers/test", {
+            const res = await fetch(withBase("/api/servers/test"), {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ baseUrl: buildBaseUrl(), token }),
@@ -106,7 +107,7 @@ export function useServerSetup({
         setConfigError(null);
         try {
             const discoveredName = flatConnections.find((c) => c.id === selectedServerIdentifier)?.name;
-            const res = await fetch("/api/servers", {
+            const res = await fetch(withBase("/api/servers"), {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({

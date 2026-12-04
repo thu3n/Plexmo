@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import withSerwistInit from "@serwist/next";
+import { normalizeUrlBase, URL_BASE_PLACEHOLDER } from "./src/lib/url-base";
 
 // NOTE: the JWT secret is deliberately NOT resolved here. next.config's `env`
 // block inlines values at BUILD time — CI builds (no JWT_SECRET set) baked a
@@ -7,8 +8,19 @@ import withSerwistInit from "@serwist/next";
 // deploy, and runtime `-e JWT_SECRET` was silently ignored. The secret is now
 // resolved at runtime in src/lib/jwt-secret.ts (instrumentation.ts).
 
+// URL Base (serving under a sub-path, e.g. example.com/plexmo). basePath is
+// build-time only in Next, so Docker images build with a placeholder that the
+// entrypoint rewrites from the URL_BASE env var at start; other builds and
+// `next dev` read URL_BASE directly.
+const basePath =
+  process.env.PLEXMO_URL_BASE_PLACEHOLDER === "1" ? URL_BASE_PLACEHOLDER : normalizeUrlBase(process.env.URL_BASE);
+
 const nextConfig: NextConfig = {
   output: "standalone",
+  basePath,
+  env: {
+    NEXT_PUBLIC_BASE_PATH: basePath,
+  },
   experimental: {
     serverActions: {
       bodySizeLimit: '1024mb',

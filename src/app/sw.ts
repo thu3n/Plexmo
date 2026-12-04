@@ -9,7 +9,7 @@ import {
   type SerwistGlobalConfig,
 } from "serwist";
 
-import { handleNavigation } from "@/lib/sw/navigation";
+import { handleNavigation, SW_BASE_PATH } from "@/lib/sw/navigation";
 import { buildSwInfo, warmPagesCache } from "@/lib/sw/lifecycle";
 import { SW_INFO_MESSAGE_TYPE } from "@/lib/sw/protocol";
 
@@ -37,14 +37,14 @@ const serwist = new Serwist({
     // FIRST — runtimeCaching matches in array order.
     {
       matcher: ({ sameOrigin, request, url }) =>
-        sameOrigin && request.mode === "navigate" && !url.pathname.startsWith("/api/"),
+        sameOrigin && request.mode === "navigate" && !url.pathname.startsWith(`${SW_BASE_PATH}/api/`),
       handler: handleNavigation,
     },
     // Poster/art bytes from the authenticated image proxy. Subresource images
     // ONLY — this is NOT a navigation route and can never hand a redirect to a
     // top-level navigation. Must stay ABOVE the generic /api/ NetworkOnly route.
     {
-      matcher: ({ url }) => url.pathname.startsWith("/api/image"),
+      matcher: ({ url }) => url.pathname.startsWith(`${SW_BASE_PATH}/api/image`),
       handler: new StaleWhileRevalidate({
         cacheName: "poster-art",
         plugins: [
@@ -59,18 +59,18 @@ const serwist = new Serwist({
     // server-side dashboard cache (the one thing keeping "now playing" fresh for all
     // clients) is the single source of truth. Offline is allowed to fail by design.
     {
-      matcher: ({ url }) => url.pathname.startsWith("/api/"),
+      matcher: ({ url }) => url.pathname.startsWith(`${SW_BASE_PATH}/api/`),
       handler: new NetworkOnly(),
     },
     // Build output is content-hashed and immutable — cache aggressively for instant loads.
     {
-      matcher: ({ url }) => url.pathname.startsWith("/_next/static/"),
+      matcher: ({ url }) => url.pathname.startsWith(`${SW_BASE_PATH}/_next/static/`),
       handler: new CacheFirst({ cacheName: "next-static" }),
     },
     // Static images (icons, media flags, library art) rarely change — serve from cache,
     // refresh in the background.
     {
-      matcher: ({ url }) => url.pathname.startsWith("/images/"),
+      matcher: ({ url }) => url.pathname.startsWith(`${SW_BASE_PATH}/images/`),
       handler: new StaleWhileRevalidate({ cacheName: "static-images" }),
     },
   ],

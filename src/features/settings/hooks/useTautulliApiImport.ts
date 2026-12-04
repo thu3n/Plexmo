@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { errorMessage } from "@/components/ui/Feedback";
 import { fetchJsonOrThrow, requestJson } from "@/lib/swr-fetch";
 import type { ImportStatus, ImportStep, Job, PlexmoServer, TautulliServerInfo } from "@/features/settings/components/import/types";
+import { withBase } from "@/lib/base-path";
 
 const JOB_POLL_MS = 1000;
 const IGNORE_TARGET = "ignore";
@@ -62,14 +63,14 @@ export function useTautulliApiImport() {
         setIsProcessing(true);
         setStatus(null);
         try {
-            const check = await requestJson<CheckResponse>("/api/settings/import/tautulli/check", {
+            const check = await requestJson<CheckResponse>(withBase("/api/settings/import/tautulli/check"), {
                 method: "POST",
                 body: { url: apiUrl, apiKey },
             });
             const found = (check.servers ?? (check.server ? [check.server] : [])).filter(Boolean);
             if (found.length === 0) throw new Error("No Tautulli servers found.");
 
-            const local = await fetchJsonOrThrow<{ servers?: PlexmoServer[] }>("/api/servers");
+            const local = await fetchJsonOrThrow<{ servers?: PlexmoServer[] }>(withBase("/api/servers"));
             const targets = local.servers ?? [];
 
             setSourceServers(found);
@@ -87,7 +88,7 @@ export function useTautulliApiImport() {
         stopPolling();
         pollingRef.current = setInterval(async () => {
             try {
-                const { job } = await fetchJsonOrThrow<{ job?: Job }>(`/api/jobs/${jobId}`);
+                const { job } = await fetchJsonOrThrow<{ job?: Job }>(withBase(`/api/jobs/${jobId}`));
                 if (!job) return;
                 setCurrentJob(job);
                 if (job.status === "completed" || job.status === "failed") {
@@ -121,7 +122,7 @@ export function useTautulliApiImport() {
                 throw new Error("No servers could be mapped. Please ensure at least one server matches.");
             }
 
-            const { jobId } = await requestJson<{ jobId: string }>("/api/settings/import/tautulli/api", {
+            const { jobId } = await requestJson<{ jobId: string }>(withBase("/api/settings/import/tautulli/api"), {
                 method: "POST",
                 body: { url: apiUrl, apiKey, serverMapping: mapping },
             });

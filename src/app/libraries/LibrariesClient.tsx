@@ -10,6 +10,7 @@ import { LibraryStatCards } from "@/features/libraries/components/LibraryStatCar
 import { LibrarySectionCard } from "@/features/libraries/components/LibrarySectionCard";
 import { RecentlyAddedGrid } from "@/features/libraries/components/RecentlyAddedGrid";
 import type { LibrariesResponse, Section } from "@/features/libraries/types";
+import { withBase } from "@/lib/base-path";
 
 const SECTION_SKELETON_COUNT = 4;
 
@@ -20,7 +21,7 @@ const fetcher = async (url: string) => {
 };
 
 export function LibrariesClient() {
-    const { data, error, isLoading } = useSWR<LibrariesResponse>("/api/libraries", fetcher, {
+    const { data, error, isLoading } = useSWR<LibrariesResponse>(withBase("/api/libraries"), fetcher, {
         revalidateOnFocus: false,
         // While the inventory is empty (fresh install waiting on its first
         // sync), keep polling so sections appear as the sync lands.
@@ -31,7 +32,7 @@ export function LibrariesClient() {
     const triggerSync = async () => {
         setSyncRequested(true);
         try {
-            await fetch("/api/libraries/sync", { method: "POST" });
+            await fetch(withBase("/api/libraries/sync"), { method: "POST" });
         } catch {
             setSyncRequested(false);
         }

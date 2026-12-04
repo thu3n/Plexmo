@@ -6,8 +6,9 @@ import { fetchJsonOrThrow, requestJson } from "@/lib/swr-fetch";
 import { errorMessage, useFeedback } from "@/components/ui/Feedback";
 import type { MessageTemplate, NotificationEventId } from "../lib/events";
 import type { TemplateOverrides } from "../lib/templates";
+import { withBase } from "@/lib/base-path";
 
-const TEMPLATES_KEY = "/api/notifications/templates";
+const TEMPLATES_KEY = withBase("/api/notifications/templates");
 
 /** Global per-event template overrides. Saving `null` for an event resets it to the default. */
 export function useTemplates() {

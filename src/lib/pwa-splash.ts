@@ -1,3 +1,4 @@
+import { withBase } from "@/lib/base-path";
 /**
  * iOS launch-screen (apple-touch-startup-image) definitions.
  *
@@ -37,6 +38,6 @@ export const splashFileName = (s: SplashSize): string =>
   `splash-${s.cssWidth * s.dpr}x${s.cssHeight * s.dpr}.png`;
 
 export const APPLE_STARTUP_IMAGES = SPLASH_SIZES.map((s) => ({
-  url: `/splash/${splashFileName(s)}`,
+  url: withBase(`/splash/${splashFileName(s)}`),
   media: `screen and (device-width: ${s.cssWidth}px) and (device-height: ${s.cssHeight}px) and (-webkit-device-pixel-ratio: ${s.dpr}) and (orientation: portrait)`,
 }));

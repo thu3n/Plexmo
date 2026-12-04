@@ -4,6 +4,7 @@ import type { UserLifecycle } from "@/lib/stats/user-insights-lifecycle";
 import type { SharedAccountSuspect } from "@/lib/stats/user-insights-sharing";
 import type { GenreStat } from "@/lib/stats/user-insights-genres";
 import type { ProfileUserOption, UserProfile } from "@/lib/stats/user-insights-profile";
+import { withBase } from "@/lib/base-path";
 
 /** Data hooks for the "people" panels (/api/stats/people/*). */
 
@@ -31,7 +32,7 @@ const fetchOrForbidden = async <T,>(url: string): Promise<T | "forbidden"> => {
 
 export const useUserLifecycle = (days: number, serverId: string | null) =>
     useSWR<LifecycleResponse>(
-        `/api/stats/people/lifecycle?${query({ days, serverId })}`,
+        withBase(`/api/stats/people/lifecycle?${query({ days, serverId })}`),
         fetchJson,
         SWR_OPTS,
     ).data;
@@ -39,28 +40,28 @@ export const useUserLifecycle = (days: number, serverId: string | null) =>
 /** `"forbidden"` for non-owners — the panel hides itself. */
 export const useSharedAccounts = (days: number, serverId: string | null, limit: number) =>
     useSWR<{ days: number; items: SharedAccountSuspect[] } | "forbidden">(
-        `/api/stats/people/shared-accounts?${query({ days, serverId, limit })}`,
+        withBase(`/api/stats/people/shared-accounts?${query({ days, serverId, limit })}`),
         fetchOrForbidden,
         SWR_OPTS,
     ).data;
 
 export const useTopGenres = (days: number, serverId: string | null, limit: number, userId?: string | null) =>
     useSWR<GenresResponse>(
-        `/api/stats/people/genres?${query({ days, serverId, limit, userId })}`,
+        withBase(`/api/stats/people/genres?${query({ days, serverId, limit, userId })}`),
         fetchJson,
         SWR_OPTS,
     ).data;
 
 export const useProfileUsers = (days: number, serverId: string | null) =>
     useSWR<{ days: number; items: ProfileUserOption[] }>(
-        `/api/stats/people/users?${query({ days, serverId })}`,
+        withBase(`/api/stats/people/users?${query({ days, serverId })}`),
         fetchJson,
         SWR_OPTS,
     ).data?.items;
 
 export const useUserProfile = (accountId: string | null, days: number, serverId: string | null) =>
     useSWR<{ days: number; profile: UserProfile }>(
-        accountId ? `/api/stats/people/profile?${query({ accountId, days, serverId })}` : null,
+        accountId ? withBase(`/api/stats/people/profile?${query({ accountId, days, serverId })}`) : null,
         fetchJson,
         SWR_OPTS,
     ).data?.profile;

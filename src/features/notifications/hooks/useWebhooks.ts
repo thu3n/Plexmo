@@ -5,8 +5,9 @@ import useSWR from "swr";
 import { fetchJsonOrThrow, requestJson } from "@/lib/swr-fetch";
 import { errorMessage, useFeedback } from "@/components/ui/Feedback";
 import type { WebhookFormValues, WebhookSummary } from "../types";
+import { withBase } from "@/lib/base-path";
 
-export const WEBHOOKS_KEY = "/api/notifications/webhooks";
+export const WEBHOOKS_KEY = withBase("/api/notifications/webhooks");
 
 /** Webhook list plus its mutations, with toast/confirm feedback. */
 export function useWebhooks() {

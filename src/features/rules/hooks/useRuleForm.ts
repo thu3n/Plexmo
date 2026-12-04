@@ -20,6 +20,7 @@ import {
     type RuleFormTab,
 } from "@/features/rules/utils/ruleValidation";
 import { RULES_ENDPOINT, type RuleEditorTarget } from "./useRuleManagement";
+import { withBase } from "@/lib/base-path";
 
 /** Sentinel the assignment endpoints accept for "no rule yet": full roster, nothing checked. */
 const NEW_RULE_ID = "new";
@@ -95,7 +96,7 @@ export function useRuleForm(target: RuleEditorTarget, onSave: (rule: RuleInstanc
     const analyzeImpact = async (rule: RuleInstance): Promise<ImpactedUser[]> => {
         setIsAnalyzing(true);
         try {
-            const data = await requestJson<{ impactedUsers?: ImpactedUser[] }>("/api/rules/analyze", {
+            const data = await requestJson<{ impactedUsers?: ImpactedUser[] }>(withBase("/api/rules/analyze"), {
                 method: "POST",
                 body: { rule, assignments: rule.assignments ?? { userIds: [], serverIds: [] } },
             });

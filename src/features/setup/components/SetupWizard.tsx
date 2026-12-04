@@ -11,6 +11,7 @@ import { StepIndicator } from "./StepIndicator";
 import LoginStep from "./LoginStep";
 import ServerConfigStep from "./ServerConfigStep";
 import { RestoreStep } from "./RestoreStep";
+import { APP_ROOT } from "@/lib/base-path";
 
 export type SetupMode = "setup" | "invite-onboarding" | "invite-access";
 
@@ -67,7 +68,7 @@ export function SetupWizard({
     const goToApp = () => {
         // Hard navigation: the freshest cookie (owner upgrade / viewer session)
         // must be what middleware sees on the next page load.
-        window.location.href = "/";
+        window.location.href = APP_ROOT;
     };
 
     // First-run alternative path: restore a full backup instead of connecting a

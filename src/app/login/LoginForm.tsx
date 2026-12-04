@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/components/LanguageContext";
 import { isStandaloneDisplayMode } from "@/lib/standalone";
+import { withBase } from "@/lib/base-path";
 
 export default function LoginForm() {
     const { t } = useLanguage();
@@ -22,7 +23,7 @@ export default function LoginForm() {
 
     const pollForAuth = useCallback(async (pinId: string) => {
         try {
-            const res = await fetch("/api/auth/plex", {
+            const res = await fetch(withBase("/api/auth/plex"), {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ pinId }),
@@ -82,7 +83,7 @@ export default function LoginForm() {
         // the login once the user finishes in the sheet.
         if (isStandaloneDisplayMode()) {
             try {
-                const res = await fetch("/api/auth/plex");
+                const res = await fetch(withBase("/api/auth/plex"));
                 if (!res.ok) throw new Error(t("login.error"));
                 const data = await res.json();
                 setStandaloneAuthUrl(data.authUrl);
@@ -113,7 +114,7 @@ export default function LoginForm() {
 
         try {
             // 2. Get PIN
-            const res = await fetch("/api/auth/plex");
+            const res = await fetch(withBase("/api/auth/plex"));
             if (!res.ok) throw new Error("Failed to initialize login");
             const data = await res.json();
 
@@ -144,7 +145,7 @@ export default function LoginForm() {
                     <div className="mx-auto flex h-20 w-20 items-center justify-center mb-6">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
-                            src="/images/Plexmo_icon.png"
+                            src={withBase("/images/Plexmo_icon.png")}
                             alt="Plexmo"
                             className="h-full w-full object-contain rounded-2xl"
                         />

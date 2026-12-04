@@ -13,6 +13,7 @@ import { HeaderNav } from "@/components/HeaderNav";
 import { SkeletonRows } from "@/components/Skeleton";
 import { fetchJsonOrThrow as fetchJson } from "@/lib/swr-fetch";
 import clsx from "clsx";
+import { withBase } from "@/lib/base-path";
 
 // API Response type
 type HistoryApiResponse = {
@@ -72,7 +73,7 @@ function HistoryContent({ timeZone }: { timeZone: string }) {
     }
 
     // Fetch servers for filtering
-    const { data: serverData } = useSWR<{ servers: { id: string; name: string }[] }>('/api/servers', fetchJson);
+    const { data: serverData } = useSWR<{ servers: { id: string; name: string }[] }>(withBase('/api/servers'), fetchJson);
     const servers = serverData?.servers.sort((a, b) => a.name.localeCompare(b.name)) || [];
 
     // Construct API URL with params
@@ -87,7 +88,7 @@ function HistoryContent({ timeZone }: { timeZone: string }) {
 
     // Fetch history from backend
     const { data, isLoading, error } = useSWR<HistoryApiResponse>(
-        `/api/history?${queryParams.toString()}`,
+        withBase(`/api/history?${queryParams.toString()}`),
         fetchJson,
         {
             refreshInterval: 10000,
@@ -107,7 +108,7 @@ function HistoryContent({ timeZone }: { timeZone: string }) {
     }
 
     // Fetch users for filtering
-    const { data: userData } = useSWR<{ users: { username: string; title: string }[] }>('/api/users', fetchJson);
+    const { data: userData } = useSWR<{ users: { username: string; title: string }[] }>(withBase('/api/users'), fetchJson);
     const users = (userData?.users || []).sort((a, b) => (a.title || a.username).localeCompare(b.title || b.username));
 
     // Deduplicate by username just in case
@@ -216,7 +217,7 @@ function HistoryContent({ timeZone }: { timeZone: string }) {
                             <button
                                 onClick={async () => {
                                     if (confirm("ARE YOU SURE? This will delete ALL history entries permanently!")) {
-                                        await fetch("/api/history", {
+                                        await fetch(withBase("/api/history"), {
                                             method: "DELETE",
                                             headers: { "Content-Type": "application/json" },
                                             body: JSON.stringify({ all: true }),

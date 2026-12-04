@@ -9,6 +9,7 @@ import { DEFAULT_WEBHOOK_EVENTS, type NotificationEventId } from "../lib/events"
 import type { WebhookFormValues, WebhookSummary } from "../types";
 import { EventPicker } from "./EventPicker";
 import { Switch } from "./Switch";
+import { withBase } from "@/lib/base-path";
 
 const INPUT_CLASS =
     "w-full bg-black/20 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-amber-500 focus:outline-none placeholder:text-white/20";
@@ -69,7 +70,7 @@ export function WebhookModal({
         try {
             const typedUrl = values.url.trim();
             if (typedUrl) {
-                await requestJson("/api/notifications/test", { method: "POST", body: { targetUrl: typedUrl } });
+                await requestJson(withBase("/api/notifications/test"), { method: "POST", body: { targetUrl: typedUrl } });
                 setTestState({ tone: "success", message: "Test notification sent!" });
             } else if (webhook) {
                 await onTestStored(webhook);

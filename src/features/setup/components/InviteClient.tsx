@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Link2Off } from "lucide-react";
 import { SetupShell } from "./SetupShell";
 import { SetupWizard } from "./SetupWizard";
+import { withBase } from "@/lib/base-path";
 
 type InviteInfo = { type: "onboarding" | "access"; label: string | null };
 
@@ -17,7 +18,7 @@ export function InviteClient({ token }: { token: string }) {
 
     useEffect(() => {
         let cancelled = false;
-        fetch("/api/invites/validate", {
+        fetch(withBase("/api/invites/validate"), {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ token }),

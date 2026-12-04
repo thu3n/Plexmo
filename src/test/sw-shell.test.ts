@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { isCacheableShellResponse, shouldEvictShell } from "@/lib/sw/navigation";
+import { basePathFromScope, isCacheableShellResponse, shouldEvictShell } from "@/lib/sw/navigation";
 
 const shellResponse = (overrides: Partial<{ ok: boolean; redirected: boolean; url: string }> = {}) => ({
     ok: true,
@@ -65,5 +65,12 @@ describe("navigation module invariants", () => {
 
     it("ties background cache work to the event lifetime", () => {
         expect(source).toMatch(/waitUntil\(done\)/);
+    });
+});
+
+describe("basePathFromScope", () => {
+    it("is empty at the domain root and the sub-path under a URL Base", () => {
+        expect(basePathFromScope("https://plexmo.example/")).toBe("");
+        expect(basePathFromScope("https://example.com/plexmo/")).toBe("/plexmo");
     });
 });
