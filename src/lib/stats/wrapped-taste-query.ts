@@ -15,6 +15,8 @@ import { PLAY_KEY, QUALIFIED, SECONDS, TITLE_ID, serverClause, wrappedWhere, yea
 /** Below this a user is neither matched nor a candidate (too little signal). */
 export const MIN_TASTE_PLAYS = 10;
 const GENRE_TABLE = "library_item_genres";
+/** Unattributed rows (imports, legacy) have no account to match — and a NULL id would break the sort. */
+const HAS_USER = "h.userId IS NOT NULL";
 
 export type TasteMatrix = { profiles: TasteProfile[] };
 
@@ -25,7 +27,7 @@ const userPlays = ({ where, args }: WrappedWhere): PlaysRow[] =>
     db.prepare(`
         SELECT h.userId AS userId, COUNT(DISTINCT CASE WHEN ${QUALIFIED} THEN ${PLAY_KEY} END) AS plays
         FROM activity_history h
-        WHERE ${where}
+        WHERE ${where} AND ${HAS_USER}
         GROUP BY h.userId
     `).all(...args) as PlaysRow[];
 
@@ -33,7 +35,7 @@ const USER_TITLES_CTE = (where: string) => `
     ut AS (
         SELECT h.userId AS userId, ${TITLE_ID} AS tid, SUM(${SECONDS}) AS seconds
         FROM activity_history h JOIN media_items m ON m.id = h.mediaId
-        WHERE ${where} AND ${QUALIFIED}
+        WHERE ${where} AND ${QUALIFIED} AND ${HAS_USER}
         GROUP BY h.userId, tid
     )`;
 

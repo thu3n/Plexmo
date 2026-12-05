@@ -3,6 +3,12 @@ import { requireSessionOrDeny } from "@/lib/personal-session";
 import { isPlainObject, readJsonBody } from "@/lib/json-request";
 import { Logger } from "@/lib/logger";
 import { TASTE_VISIBILITIES, isTasteVisibility, setTasteConsent } from "@/lib/stats/wrapped-consent";
+import { createFixedWindowLimiter } from "@/lib/rate-limit";
+
+const HOUR_MS = 60 * 60 * 1000;
+/** Generous for a human toggling a switch; stops a loop from growing the audit table. */
+const CONSENT_CHANGES_PER_HOUR = 30;
+const consentLimiter = createFixedWindowLimiter({ windowMs: HOUR_MS, maxPerKey: CONSENT_CHANGES_PER_HOUR });
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +22,9 @@ export const dynamic = "force-dynamic";
 export async function PUT(request: Request) {
     const auth = await requireSessionOrDeny(request);
     if (!auth.ok) return auth.response;
+    if (!consentLimiter.allow(auth.user.id)) {
+        return NextResponse.json({ error: "Too many changes, try again later" }, { status: 429 });
+    }
 
     const parsed = await readJsonBody(request);
     if (!parsed.ok) return parsed.response;

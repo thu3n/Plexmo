@@ -57,9 +57,19 @@ const countActive = (accountId: string, now: number): number =>
     (db.prepare("SELECT COUNT(*) AS n FROM wrapped_share_links WHERE accountId = ? AND revokedAt IS NULL AND expiresAt > ?")
         .get(accountId, now) as { n: number }).n;
 
+/** Revoked/expired rows are kept this long (so the list explains them), then deleted. */
+const DEAD_LINK_RETENTION_MS = 30 * DAY_MS;
+const REDACTED_PAYLOAD = "{}";
+
+const purgeDeadLinks = (now: number) =>
+    db.prepare(`
+        DELETE FROM wrapped_share_links WHERE COALESCE(revokedAt, expiresAt) < ?
+    `).run(now - DEAD_LINK_RETENTION_MS);
+
 export const createShare = (input: CreateShareInput): CreateShareResult => {
     const now = input.now ?? Date.now();
     return db.transaction((): CreateShareResult => {
+        purgeDeadLinks(now);
         if (countActive(input.accountId, now) >= MAX_ACTIVE_SHARES) return { ok: false, reason: "limit" };
         const id = randomUUID();
         const rawToken = newShareToken();
@@ -98,6 +108,8 @@ export const revokeShare = (
 ): boolean => {
     const row = db.prepare("SELECT accountId FROM wrapped_share_links WHERE id = ?").get(id) as { accountId: string } | undefined;
     if (!row || (row.accountId !== caller.accountId && !caller.ownerLike)) return false;
-    db.prepare("UPDATE wrapped_share_links SET revokedAt = COALESCE(revokedAt, ?) WHERE id = ?").run(now, id);
+    // The snapshot holds personal data; a revoked link never serves it again.
+    db.prepare("UPDATE wrapped_share_links SET revokedAt = COALESCE(revokedAt, ?), payloadJson = ? WHERE id = ?")
+        .run(now, REDACTED_PAYLOAD, id);
     return true;
 };

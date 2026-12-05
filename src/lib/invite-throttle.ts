@@ -6,10 +6,13 @@ import { clientKeyFromRequest } from "@/lib/client-key";
 const WINDOW_MS = 60 * 1000;
 const MAX_ATTEMPTS = 10;
 const MAX_TRACKED_KEYS = 1000;
+/** Ceiling across all clients, so spoofed or shared client keys can't make the endpoint unlimited. */
+const MAX_GLOBAL_ATTEMPTS = 120;
 
 const inviteLimiter = createFixedWindowLimiter({
     windowMs: WINDOW_MS,
     maxPerKey: MAX_ATTEMPTS,
+    maxGlobal: MAX_GLOBAL_ATTEMPTS,
     maxTrackedKeys: MAX_TRACKED_KEYS,
 });
 

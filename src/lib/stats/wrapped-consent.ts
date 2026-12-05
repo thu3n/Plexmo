@@ -38,6 +38,7 @@ export const setTasteConsent = (
     now: number = Date.now(),
 ): { visibility: TasteVisibility; updatedAt: number } => {
     db.transaction(() => {
+        if (getTasteConsent(accountId) === visibility) return;
         db.prepare(`
             INSERT INTO wrapped_taste_consent (accountId, visibility, updatedAt) VALUES (?, ?, ?)
             ON CONFLICT(accountId) DO UPDATE SET visibility = excluded.visibility, updatedAt = excluded.updatedAt

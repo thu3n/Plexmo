@@ -101,12 +101,17 @@ export const getTasteMatches = (req: TasteRequest): TasteResponse => {
     const pool = profiles.filter(
         (p) => p.userId !== req.viewerId && p.plays >= MIN_TASTE_PLAYS && consents.get(p.userId) !== "excluded",
     );
-    if (pool.length < MIN_TASTE_POOL) return unavailable(consent, "pool_too_small");
+    // The floor guards the PSEUDONYMOUS rows: named rows the viewer can see would
+    // otherwise let them identify the remaining nicknames by elimination.
+    const shownNamed = (userId: string) => isNamed(consent) && isNamed(consents.get(userId));
+    const pseudonymous = pool.filter((p) => !shownNamed(p.userId)).length;
+    const candidates = pseudonymous >= MIN_TASTE_POOL ? pool : pool.filter((p) => shownNamed(p.userId));
+    if (candidates.length === 0) return unavailable(consent, "pool_too_small");
 
     let salt: Buffer | null = null;
     const lazySalt = () => (salt ??= getOrCreatePseudonymSalt());
-    const matches = rankTasteMatches(viewer, pool).map((match) =>
-        toRow(match, req, isNamed(consent) && isNamed(consents.get(match.target.userId)), lazySalt),
+    const matches = rankTasteMatches(viewer, candidates).map((match) =>
+        toRow(match, req, shownNamed(match.target.userId), lazySalt),
     );
     return { enabled: true, available: true, consent, matches };
 };
