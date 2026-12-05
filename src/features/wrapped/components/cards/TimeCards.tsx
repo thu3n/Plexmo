@@ -1,109 +1,100 @@
+import clsx from "clsx";
 import type { WrappedData } from "@/lib/stats/wrapped";
-import {
-    dayLabel,
-    formatDuration,
-    formatWrappedHours,
-    hourLabel,
-    hourPersona,
-    hoursInDays,
-    monthName,
-    normalize,
-    rankLabel,
-    shortMonth,
-} from "../../lib/wrapped-format";
-import { BigNumber, MiniBars, StoryCard } from "./StoryCard";
-import { YoYChip } from "./ComparisonCards";
+import { dayLabel, formatDuration, hourLabel, hourPersona, hoursInDays, monthName, normalize, rankLabel, wrappedHoursCount } from "../../lib/wrapped-format";
 import { MIN_RANKED_PLAYS } from "../../lib/story-cards";
+import { playsLabel } from "../../lib/story-copy";
+import { Slide } from "../story/Slide";
+import { Teaser } from "../story/Teaser";
+import { Payoff } from "../story/Payoff";
+import { Display } from "../story/Display";
+import { DisplayNumber } from "../story/DisplayNumber";
+import { GrowBars } from "../story/GrowBars";
+import { BODY, CHIP, LEAD, MUTED, SMALL } from "../story/type";
+import { YoYChip } from "./ComparisonCards";
 
 const HOUR_TICKS = [0, 6, 12, 18];
-const MONTH_TICKS = [0, 3, 6, 9];
 
 export function IntroCard({ data }: { data: WrappedData }) {
     const rank = rankLabel(data.rank);
     const empty = data.totals.seconds <= 0;
+    const { plays, activeDays, titles } = data.totals;
     return (
-        <StoryCard eyebrow="Plexmo Rewind" tone="amber">
-            <div className="flex flex-1 flex-col justify-end">
-                <p className="text-7xl font-black tracking-tighter text-white sm:text-8xl">{data.year}</p>
-                <p className="mt-3 text-xl font-semibold text-white/90">{data.userName}&apos;s year on Plex</p>
-                <p className="mt-2 text-sm text-white/60">
+        <Slide>
+            <Teaser>{empty ? `Nothing played in ${data.year} yet, ${data.userName}.` : `${data.userName}, your ${data.year} on Plex is ready.`}</Teaser>
+            <Payoff className="mt-auto">
+                <Display text={String(data.year)} size="hero" as="h2" />
+                <p className={clsx("mt-4", BODY)}>
                     {empty
-                        ? `Nothing played in ${data.year} yet.`
-                        : `${data.totals.plays.toLocaleString("en-US")} plays across ${data.totals.activeDays} days, ${data.totals.titles.toLocaleString("en-US")} different titles.`}
+                        ? "Press play on something good and come back."
+                        : `${playsLabel(plays)} across ${activeDays} days, ${titles.toLocaleString("en-US")} different titles.`}
                 </p>
-                {rank && (
-                    <span className="mt-5 inline-flex w-fit rounded-full bg-amber-400/15 px-3 py-1 text-xs font-medium text-amber-200 ring-1 ring-amber-400/25">
-                        {rank} by watch time
-                    </span>
-                )}
-                {!empty && <p className="mt-8 text-xs text-white/40">Swipe to see your year →</p>}
-            </div>
-        </StoryCard>
+                {rank && <span className={clsx("mt-4", CHIP, SMALL)}>{rank} by watch time</span>}
+            </Payoff>
+        </Slide>
     );
 }
 
 export function TimeCard({ data }: { data: WrappedData }) {
-    const { value, unit } = formatWrappedHours(data.totals.seconds);
+    const { value, unit } = wrappedHoursCount(data.totals.seconds);
     const days = hoursInDays(data.totals.seconds);
     const peak = data.busiestMonth;
     const deltaPct = data.yoy?.deltaPct;
     // Thin years skip comparisons (story-cards.ts), the chip included.
     const yoy = data.yoy && deltaPct != null && data.totals.plays >= MIN_RANKED_PLAYS ? { ...data.yoy, deltaPct } : null;
     return (
-        <StoryCard eyebrow="Time well spent" tone="violet">
-            <p className="text-sm text-white/60">You watched</p>
-            <div className="mt-2">
-                <BigNumber value={value} unit={unit} />
-            </div>
-            {days && <p className="mt-3 text-sm text-white/70">That&apos;s {days} of nonstop watching.</p>}
-            {yoy && <div className="mt-3"><YoYChip yoy={yoy} year={data.year} /></div>}
-            <div className="mt-auto">
+        <Slide>
+            <Teaser>You pressed play a lot this year.</Teaser>
+            <Payoff className="my-auto">
+                <DisplayNumber value={value} />
+                <p className={clsx("mt-1", LEAD)}>{unit} of watching</p>
+                {days && <p className={clsx("mt-4", BODY)}>That&apos;s {days} of screen time.</p>}
+                {yoy && <YoYChip yoy={yoy} year={data.year} className="mt-4" />}
                 {peak && (
-                    <p className="mb-3 text-sm text-white/80">
-                        <span className="font-semibold text-amber-300">{monthName(peak.month)}</span> was your biggest month
-                        ({formatDuration(peak.seconds)}).
+                    <p className={clsx("mt-6", SMALL, MUTED)}>
+                        {monthName(peak.month)} was your biggest month ({formatDuration(peak.seconds)}).
                     </p>
                 )}
-                <MiniBars
-                    values={normalize(data.monthlySeconds)}
-                    highlight={peak ? peak.month - 1 : null}
-                    labels={MONTH_TICKS.map((i) => ({ index: i, text: shortMonth(i + 1) }))}
-                />
-            </div>
-        </StoryCard>
+            </Payoff>
+        </Slide>
     );
 }
 
 export function RhythmCard({ data }: { data: WrappedData }) {
     const hour = data.favouriteHour;
-    const persona = hour ? hourPersona(hour.hour) : null;
+    const day = data.busiestDay;
+    if (!hour && day) {
+        return (
+            <Slide>
+                <Teaser>One day stood out from the rest.</Teaser>
+                <Payoff className="mt-auto">
+                    <Display text={dayLabel(day.date)} as="h2" />
+                    <p className={clsx("mt-4", BODY)}>
+                        {formatDuration(day.seconds)} across {playsLabel(day.plays)}.
+                    </p>
+                </Payoff>
+            </Slide>
+        );
+    }
+    if (!hour) return null;
+    const persona = hourPersona(hour.hour);
     return (
-        <StoryCard eyebrow="Your rhythm" tone="sky">
-            {persona && hour && (
-                <>
-                    <p className="text-4xl font-bold tracking-tight text-white">{persona.name}</p>
-                    <p className="mt-2 text-sm text-white/65">{persona.blurb}</p>
-                    <p className="mt-4 text-sm text-white/80">
-                        Most plays start around <span className="font-semibold text-amber-300">{hourLabel(hour.hour)}</span>.
+        <Slide>
+            <Teaser>Your clock had a favourite hour.</Teaser>
+            <Payoff className="mt-auto">
+                <Display text={persona.name} as="h2" />
+                <p className={clsx("mt-3", BODY)}>{persona.blurb} Most plays start around {hourLabel(hour.hour)}.</p>
+                <GrowBars
+                    className="mt-6"
+                    values={normalize(data.hourlyPlays)}
+                    highlight={hour.hour}
+                    labels={HOUR_TICKS.map((i) => ({ index: i, text: hourLabel(i) }))}
+                />
+                {day && (
+                    <p className={clsx("mt-5", SMALL, MUTED)}>
+                        Biggest day: {dayLabel(day.date)}, {formatDuration(day.seconds)} across {playsLabel(day.plays)}.
                     </p>
-                    <div className="mt-4">
-                        <MiniBars
-                            values={normalize(data.hourlyPlays)}
-                            highlight={hour.hour}
-                            labels={HOUR_TICKS.map((i) => ({ index: i, text: hourLabel(i) }))}
-                        />
-                    </div>
-                </>
-            )}
-            {data.busiestDay && (
-                <div className="mt-auto rounded-2xl border border-white/5 bg-white/[0.04] p-4">
-                    <p className="text-[11px] uppercase tracking-wide text-white/45">Biggest day</p>
-                    <p className="mt-1 text-base font-semibold text-white">{dayLabel(data.busiestDay.date)}</p>
-                    <p className="text-sm text-white/60">
-                        {formatDuration(data.busiestDay.seconds)} across {data.busiestDay.plays} {data.busiestDay.plays === 1 ? "play" : "plays"}
-                    </p>
-                </div>
-            )}
-        </StoryCard>
+                )}
+            </Payoff>
+        </Slide>
     );
 }

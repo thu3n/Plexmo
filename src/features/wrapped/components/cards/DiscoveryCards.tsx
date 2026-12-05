@@ -1,79 +1,66 @@
+import clsx from "clsx";
 import type { WrappedData, WrappedTitle } from "@/lib/stats/wrapped";
 import { longDateLabel, shareLabel } from "../../lib/rewind-format";
-import { BigNumber, Poster, StoryCard } from "./StoryCard";
-
-const MAX_LISTED = 4;
-
-/** Compact poster rows shared by the discovery-style cards. */
-function TitleRows({ titles }: { titles: WrappedTitle[] }) {
-    return (
-        <ul className="space-y-2">
-            {titles.slice(0, MAX_LISTED).map((t) => (
-                <li key={t.mediaId} className="flex items-center gap-3">
-                    <Poster thumb={t.thumb} size="sm" />
-                    <div className="min-w-0 flex-1">
-                        <p className="truncate text-[13px] font-medium text-white">{t.title}</p>
-                        {t.year && <p className="text-[11px] text-white/50">{t.year}</p>}
-                    </div>
-                </li>
-            ))}
-        </ul>
-    );
-}
+import { Slide } from "../story/Slide";
+import { Teaser } from "../story/Teaser";
+import { Payoff } from "../story/Payoff";
+import { Display } from "../story/Display";
+import { DisplayNumber } from "../story/DisplayNumber";
+import { DuotonePoster } from "../story/DuotonePoster";
+import { PosterStrip, TitleRows } from "../story/TitleRows";
+import { BODY, LEAD, MUTED } from "../story/type";
 
 export function FirstPlayCard({ firstPlay }: { firstPlay: NonNullable<WrappedData["firstPlay"]> }) {
     return (
-        <StoryCard eyebrow="Where it all started" tone="amber">
-            <div className="flex flex-1 flex-col items-center justify-center text-center">
-                <Poster thumb={firstPlay.thumb} size="lg" />
-                <p className="mt-6 text-sm text-white/60">The first thing you ever watched here</p>
-                <p className="mt-1 line-clamp-2 text-2xl font-bold text-white">{firstPlay.title}</p>
-                <p className="mt-3 text-sm text-amber-300">{longDateLabel(firstPlay.startTime)}</p>
-            </div>
-        </StoryCard>
+        <Slide backdrop={<DuotonePoster thumb={firstPlay.thumb} variant="full" />}>
+            <Teaser>Remember where it all started?</Teaser>
+            <Payoff className="mt-auto">
+                <p className={clsx(LEAD, MUTED)}>The first thing you ever watched here</p>
+                <Display text={firstPlay.title} as="h2" className="mt-2 line-clamp-4" />
+                <p className={clsx("mt-3 font-semibold", BODY)}>{longDateLabel(firstPlay.startTime)}</p>
+            </Payoff>
+        </Slide>
     );
 }
 
 export function DiscoveriesCard({ discoveries }: { discoveries: WrappedData["discoveries"] }) {
     return (
-        <StoryCard eyebrow="New discoveries" tone="emerald">
-            <p className="text-sm text-white/60">You tried something new</p>
-            <div className="mt-2">
-                <BigNumber value={discoveries.count.toLocaleString("en-US")} unit={discoveries.count === 1 ? "title" : "titles"} />
-            </div>
-            <p className="mt-3 text-sm text-white/70">watched for the very first time.</p>
-            <div className="mt-auto">
-                <TitleRows titles={discoveries.titles} />
-            </div>
-        </StoryCard>
+        <Slide>
+            <Teaser>You tried something new.</Teaser>
+            <Payoff className="my-auto">
+                <DisplayNumber value={discoveries.count} />
+                <p className={clsx("mt-1", LEAD)}>
+                    {discoveries.count === 1 ? "title" : "titles"} you watched for the very first time.
+                </p>
+                <PosterStrip titles={discoveries.titles} className="mt-6" />
+            </Payoff>
+        </Slide>
     );
 }
 
 export function OnlyYouCard({ titles }: { titles: WrappedTitle[] }) {
     return (
-        <StoryCard eyebrow="Only you" tone="rose">
-            <p className="text-2xl font-bold leading-tight text-white">Nobody else on the server watched these.</p>
-            <p className="mt-2 text-sm text-white/60">Your own little corner of the library.</p>
-            <div className="mt-auto">
-                <TitleRows titles={titles} />
-            </div>
-        </StoryCard>
+        <Slide>
+            <Teaser>Some things were just for you.</Teaser>
+            <Payoff className="mt-auto">
+                <Display text="Only you" size="lg" as="h2" />
+                <p className={clsx("mt-3", BODY)}>Nobody else on the server watched these. Your own little corner of the library.</p>
+                <TitleRows titles={titles} className="mt-6" />
+            </Payoff>
+        </Slide>
     );
 }
 
 export function DecadeCard({ decade }: { decade: NonNullable<WrappedData["favouriteDecade"]> }) {
     return (
-        <StoryCard eyebrow="Favourite decade" tone="violet">
-            <p className="text-sm text-white/60">You kept going back to the</p>
-            <div className="mt-2">
-                <BigNumber value={`${decade.decade}s`} />
-            </div>
-            <p className="mt-3 text-sm text-white/70">
-                <span className="font-semibold text-amber-300">{shareLabel(decade.share)}</span> of your plays were released then.
-            </p>
-            <div className="mt-auto">
-                <TitleRows titles={decade.titles} />
-            </div>
-        </StoryCard>
+        <Slide>
+            <Teaser>Your watchlist had a time machine.</Teaser>
+            <Payoff className="mt-auto">
+                <p className={LEAD}>You lived in the</p>
+                <Display text={`${decade.decade}s`} size="xl" as="h2" />
+                <p className={clsx("mt-3", BODY)}>{shareLabel(decade.share)} of your plays were released then.</p>
+                <PosterStrip titles={decade.titles} className="mt-6" />
+            </Payoff>
+        </Slide>
     );
 }

@@ -1,46 +1,33 @@
+import clsx from "clsx";
 import type { WrappedData, WrappedTitle } from "@/lib/stats/wrapped";
-import { dayLabel, formatDuration } from "../../lib/wrapped-format";
 import { BingeExplainer } from "@/components/BingeExplainer";
-import { Poster, StoryCard, type StoryTone } from "./StoryCard";
+import { dayLabel, formatDuration } from "../../lib/wrapped-format";
+import { COUNTDOWN_MAX } from "../../lib/story-countdown";
+import { bingeTeaser, countdownTeaser, playsLabel } from "../../lib/story-copy";
+import { Slide } from "../story/Slide";
+import { Teaser } from "../story/Teaser";
+import { Payoff } from "../story/Payoff";
+import { Display } from "../story/Display";
+import { DisplayNumber } from "../story/DisplayNumber";
+import { DuotonePoster } from "../story/DuotonePoster";
+import { CountdownList, countdownTopBeat } from "../story/CountdownList";
+import { BODY, LEAD, MUTED } from "../story/type";
 
-const plays = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "play" : "plays"}`;
-
-export function TopTitlesCard({
-    eyebrow,
-    tone,
-    titles,
-}: {
-    eyebrow: string;
-    tone: StoryTone;
-    titles: WrappedTitle[];
-}) {
-    const [first, ...rest] = titles;
-    if (!first) return null;
+/** Top shows / top movies: #5 → #2 count down, then #1 owns the slide. */
+export function TopTitlesCard({ titles, noun }: { titles: WrappedTitle[]; noun: "show" | "movie" }) {
+    const count = Math.min(titles.length, COUNTDOWN_MAX);
+    if (count === 0) return null;
+    const items = titles.map((t) => ({
+        key: t.mediaId,
+        title: t.title,
+        meta: `${formatDuration(t.seconds)} · ${playsLabel(t.plays)}`,
+        thumb: t.thumb,
+    }));
     return (
-        <StoryCard eyebrow={eyebrow} tone={tone}>
-            <div className="flex items-end gap-4">
-                <Poster thumb={first.thumb} size="lg" />
-                <div className="min-w-0 pb-1">
-                    <p className="text-xs font-semibold text-amber-300">#1</p>
-                    <p className="line-clamp-3 text-2xl font-bold leading-tight text-white">{first.title}</p>
-                    <p className="mt-1 text-sm text-white/60">
-                        {plays(first.plays)} · {formatDuration(first.seconds)}
-                    </p>
-                </div>
-            </div>
-            <ol className="mt-auto space-y-2 pt-4">
-                {rest.map((t, i) => (
-                    <li key={t.mediaId} className="flex items-center gap-3">
-                        <span className="w-4 text-center text-xs tabular-nums text-white/45">{i + 2}</span>
-                        <Poster thumb={t.thumb} size="sm" />
-                        <div className="min-w-0 flex-1">
-                            <p className="truncate text-[13px] font-medium text-white">{t.title}</p>
-                            <p className="text-[11px] text-white/50">{plays(t.plays)}</p>
-                        </div>
-                    </li>
-                ))}
-            </ol>
-        </StoryCard>
+        <Slide>
+            <Teaser until={countdownTopBeat(count)}>{countdownTeaser(count, noun)}</Teaser>
+            <CountdownList items={items} topLead={`Your number one ${noun}`} />
+        </Slide>
     );
 }
 
@@ -48,17 +35,19 @@ export function BingeCard({ binge }: { binge: NonNullable<WrappedData["longestBi
     const date = new Date(binge.startedAt);
     const dateKey = `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
     return (
-        <StoryCard eyebrow="Longest binge" tone="rose">
-            <div className="flex flex-1 flex-col items-center justify-center text-center">
-                <Poster thumb={binge.thumb} size="lg" />
-                <p className="mt-6 text-6xl font-bold tabular-nums text-amber-300">{binge.episodes}</p>
-                <p className="mt-1 text-sm text-white/70">episodes in a row of</p>
-                <p className="mt-1 line-clamp-2 text-2xl font-bold text-white">{binge.showTitle}</p>
-                <p className="mt-4 text-sm text-white/55">
+        <Slide backdrop={<DuotonePoster thumb={binge.thumb} variant="backdrop" />}>
+            <Teaser>{bingeTeaser(binge.startedAt)}</Teaser>
+            <Payoff className="mt-auto">
+                <Display text={binge.showTitle} as="h2" className="line-clamp-3" />
+                <p className="mt-4 flex items-baseline gap-3">
+                    <DisplayNumber value={binge.episodes} size="lg" className="inline-block pb-0" />
+                    <span className={LEAD}>episodes in a row</span>
+                </p>
+                <p className={clsx("mt-2", BODY, MUTED)}>
                     {dayLabel(dateKey)} · {formatDuration(binge.seconds)}
                 </p>
-            </div>
-            <BingeExplainer variant="inline" className="text-center" />
-        </StoryCard>
+            </Payoff>
+            <BingeExplainer variant="inline" className="mt-6 text-[clamp(12px,3.3cqw,15px)]! text-[color:var(--story-muted)]!" />
+        </Slide>
     );
 }

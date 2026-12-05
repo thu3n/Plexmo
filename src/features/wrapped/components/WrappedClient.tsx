@@ -3,15 +3,19 @@
 import { Skeleton } from "@/components/Skeleton";
 import { useAuthMe } from "@/lib/use-auth-me";
 import { useWrapped } from "../hooks/useWrapped";
+import { useRewindPlayback } from "../hooks/useRewindPlayback";
 import { FEATURES_OFF } from "../lib/story-cards";
 import { TasteSharingControl } from "./consent/TasteSharingControl";
 import { WrappedControls } from "./WrappedControls";
-import { WrappedStory } from "./WrappedStory";
+import { RewindHero } from "./RewindHero";
+import { SummaryCard } from "./cards/SummaryCard";
+import { StoryPlayer } from "./player/StoryPlayer";
 
-/** /wrapped ("Rewind" in the UI) — one user's year in review as a swipeable story. */
+/** /wrapped ("Rewind" in the UI) — one user's year in review: a landing page and a full-screen story. */
 export function WrappedClient() {
     const { data, error, select, selectedUser } = useWrapped();
     const { user: me } = useAuthMe();
+    const { playing, play, close, playButtonRef } = useRewindPlayback();
     // Taste match and share links act on the caller's own Rewind; an owner browsing
     // someone else's gets neither (the APIs would answer with the owner's data).
     const own = !selectedUser || (!!me && selectedUser === me.id);
@@ -27,8 +31,7 @@ export function WrappedClient() {
             </div>
 
             <main className="relative z-10 mx-auto max-w-[1600px] px-4 sm:px-6 main-safe-top pb-dock lg:pb-8">
-                <header className="mb-5 flex flex-col items-center gap-3 pt-2 text-center">
-                    <h1 className="text-lg font-semibold text-white/90">Rewind</h1>
+                <header className="mb-8 flex flex-col items-center gap-3 pt-2 text-center">
                     {data && (
                         <WrappedControls
                             year={data.wrapped.year}
@@ -47,15 +50,34 @@ export function WrappedClient() {
                         {error.message}
                     </p>
                 ) : data ? (
-                    <WrappedStory
-                        key={`${data.wrapped.userId}-${data.wrapped.year}-${data.scope?.serverId ?? "all"}`}
-                        data={data.wrapped}
-                        serverSummary={data.serverSummary ?? null}
-                        features={features}
-                        scope={data.scope}
-                    />
+                    <>
+                        <RewindHero
+                            year={data.wrapped.year}
+                            name={data.wrapped.userName}
+                            own={own}
+                            empty={data.wrapped.totals.seconds <= 0}
+                            playButtonRef={playButtonRef}
+                            onPlay={play}
+                        />
+                        <div className="mt-12">
+                            <SummaryCard data={data.wrapped} sharing={features.sharing} serverId={data.scope?.serverId ?? null} />
+                        </div>
+                        {playing && (
+                            <StoryPlayer
+                                key={`${data.wrapped.userId}-${data.wrapped.year}-${data.scope?.serverId ?? "all"}`}
+                                data={data.wrapped}
+                                serverSummary={data.serverSummary ?? null}
+                                features={features}
+                                scope={data.scope}
+                                onClose={close}
+                            />
+                        )}
+                    </>
                 ) : (
-                    <Skeleton className="mx-auto h-[min(62dvh,640px)] w-[calc(100vw-2rem)] max-w-[380px] rounded-3xl sm:w-[360px]" />
+                    <div className="mx-auto flex max-w-[380px] flex-col items-center gap-4">
+                        <Skeleton className="h-[280px] w-full rounded-3xl" />
+                        <Skeleton className="h-12 w-56 rounded-full" />
+                    </div>
                 )}
             </main>
         </div>

@@ -1,6 +1,7 @@
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { WrappedStory } from "@/features/wrapped/components/WrappedStory";
+import { StoryPlayer } from "@/features/wrapped/components/player/StoryPlayer";
+import { SummaryCard } from "@/features/wrapped/components/cards/SummaryCard";
 import type { WrappedData } from "@/lib/stats/wrapped";
 
 const { useAnomalies } = vi.hoisted(() => ({ useAnomalies: vi.fn() }));
@@ -8,14 +9,12 @@ vi.mock("@/features/stats-v2/hooks/insights", () => ({ useAnomalies }));
 
 import { AnomaliesPanel } from "@/features/stats-v2/components/insights/AnomaliesPanel";
 
-beforeAll(() => {
-    // jsdom has no IntersectionObserver or element scrolling.
-    class NoopObserver {
-        observe() {}
-        disconnect() {}
-    }
-    vi.stubGlobal("IntersectionObserver", NoopObserver);
-    Element.prototype.scrollTo = () => {};
+// Reduced motion: every slide fully revealed, one key press per slide.
+const stubReducedMotion = () =>
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} }));
+
+afterEach(() => {
+    vi.unstubAllGlobals();
 });
 
 const title = (mediaId: number, name: string) => ({ mediaId, title: name, year: 2020, plays: 3, seconds: 7200, thumb: null });
@@ -47,20 +46,26 @@ const data: WrappedData = {
     cast: null,
 };
 
-describe("WrappedStory", () => {
+describe("StoryPlayer (Rewind story)", () => {
     it("renders every card that has data", () => {
-        render(<WrappedStory data={data} />);
-        expect(screen.getAllByRole("tab")).toHaveLength(9);
-        expect(screen.getByText("Alice's year on Plex")).toBeInTheDocument();
+        stubReducedMotion();
+        render(<StoryPlayer data={data} onClose={() => {}} />);
+        expect(document.querySelectorAll("[data-story-segment]")).toHaveLength(9);
+        expect(screen.getAllByText("Alice, your 2026 on Plex is ready.").length).toBeGreaterThan(0);
         expect(screen.getByText("#1 of 5 viewers by watch time")).toBeInTheDocument();
-        expect(screen.getByText("Primetime regular")).toBeInTheDocument();
+        const seen: string[] = [];
+        for (let i = 0; i < 9; i++) {
+            seen.push(document.body.textContent ?? "");
+            fireEvent.keyDown(window, { key: "ArrowRight" });
+        }
+        expect(seen.some((text) => text.includes("Primetime regular"))).toBe(true);
         expect(screen.getByText("Copy link")).toBeInTheDocument();
     });
 
     it("copies the share link", async () => {
         const writeText = vi.fn(async () => {});
         Object.assign(navigator, { clipboard: { writeText } });
-        render(<WrappedStory data={data} />);
+        render(<SummaryCard data={data} />);
         fireEvent.click(screen.getByText("Copy link"));
         expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/wrapped?user=u1&year=2026`);
         expect(await screen.findByText("Link copied")).toBeInTheDocument();
