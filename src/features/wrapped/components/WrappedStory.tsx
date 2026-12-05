@@ -1,10 +1,12 @@
 "use client";
 
+import { useCallback, useState } from "react";
 import clsx from "clsx";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { WrappedData } from "@/lib/stats/wrapped";
 import type { WrappedServerSummary } from "@/lib/stats/wrapped-server";
-import { MAX_SEGMENTS, buildStoryCards, type StoryCardKey } from "../lib/story-cards";
+import type { WrappedScope } from "@/lib/stats/wrapped-scope";
+import { FEATURES_OFF, MAX_SEGMENTS, buildStoryCards, type RewindFeatures, type StoryCardKey, type StoryContext } from "../lib/story-cards";
 import { CARD_REGISTRY } from "../lib/card-registry";
 import { useStoryNavigation } from "../hooks/useStoryNavigation";
 
@@ -56,12 +58,47 @@ function StoryProgress({ cards, active, goTo }: { cards: StoryCardKey[]; active:
     );
 }
 
+/** Lazy cards start loading this many cards before they become current. */
+const NEAR_DISTANCE = 1;
+
 /** Swipeable card sequence: scroll-snap on touch, arrows/keys on desktop, progress on top. */
-export function WrappedStory({ data, serverSummary = null }: { data: WrappedData; serverSummary?: WrappedServerSummary | null }) {
-    const ctx = { data, serverSummary };
-    const cards = buildStoryCards(ctx);
+export function WrappedStory({
+    data,
+    serverSummary = null,
+    features = FEATURES_OFF,
+    scope = null,
+}: {
+    data: WrappedData;
+    serverSummary?: WrappedServerSummary | null;
+    features?: RewindFeatures;
+    scope?: WrappedScope | null;
+}) {
+    // Lazy cards (taste match) report "nothing to show" after their fetch; they stay
+    // mounted off-strip so they can come back if that changes.
+    const [hidden, setHidden] = useState<ReadonlySet<StoryCardKey>>(() => new Set());
+    const setCardHidden = useCallback((key: StoryCardKey, hide: boolean) => {
+        setHidden((prev) => {
+            if (prev.has(key) === hide) return prev;
+            const next = new Set(prev);
+            if (hide) next.add(key);
+            else next.delete(key);
+            return next;
+        });
+    }, []);
+
+    const all = buildStoryCards({ data, serverSummary, features, scope });
+    const cards = all.filter((key) => !hidden.has(key));
     const { stripRef, active, goTo } = useStoryNavigation(cards.length);
     const current = cards[active];
+    const ctx: StoryContext = {
+        data,
+        serverSummary,
+        features,
+        scope,
+        setCardHidden,
+        // Off-strip (hidden) cards count as near so they keep listening for a change.
+        isNear: (key) => hidden.has(key) || Math.abs(cards.indexOf(key) - active) <= NEAR_DISTANCE,
+    };
 
     return (
         <div>
@@ -84,6 +121,11 @@ export function WrappedStory({ data, serverSummary = null }: { data: WrappedData
                 </div>
                 <NavButton side="right" disabled={active === cards.length - 1} onClick={() => goTo(active + 1)} />
             </div>
+            {all.filter((key) => hidden.has(key)).map((key) => (
+                <div key={key} hidden>
+                    {CARD_REGISTRY[key].render(ctx)}
+                </div>
+            ))}
         </div>
     );
 }

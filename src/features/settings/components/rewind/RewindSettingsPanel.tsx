@@ -6,6 +6,7 @@ import { errorMessage, useFeedback } from "@/components/ui/Feedback";
 import { useLanguage } from "@/components/LanguageContext";
 import type { WrappedScopeMode, WrappedSettings } from "@/lib/stats/wrapped-settings";
 import { useRewindSettings } from "../../hooks/useRewindSettings";
+import { ResetConsentsCard } from "./ResetConsentsCard";
 
 /** The API's 403 body for non-owners (fetchJsonOrThrow surfaces it as the message). */
 const FORBIDDEN = "Forbidden";
@@ -43,7 +44,7 @@ function SwitchRow({ label, help, checked, onChange }: { label: string; help: st
 export function RewindSettingsPanel() {
     const { t } = useLanguage();
     const { toast } = useFeedback();
-    const { settings, error, serverCount, update } = useRewindSettings();
+    const { settings, error, serverCount, update, resetConsents } = useRewindSettings();
 
     if (error) {
         return (
@@ -103,6 +104,7 @@ export function RewindSettingsPanel() {
                 checked={settings.sharingEnabled}
                 onChange={(on) => save({ sharingEnabled: on })}
             />
+            <ResetConsentsCard onReset={resetConsents} />
         </div>
     );
 }

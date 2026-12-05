@@ -9,6 +9,7 @@ import type { PublicServer } from "@/lib/servers";
 import { SERVERS_KEY, isManagedServer } from "@/features/server/hooks/useServers";
 
 export const REWIND_SETTINGS_URL = withBase("/api/settings/wrapped");
+export const REWIND_CONSENT_RESET_URL = withBase("/api/settings/wrapped/consent");
 
 /**
  * Owner-only Rewind settings (GET/PUT /api/settings/wrapped) plus the number
@@ -28,5 +29,11 @@ export function useRewindSettings() {
         [mutate],
     );
 
-    return { settings: data, error: error as Error | undefined, isLoading, serverCount, update };
+    /** Every user's taste consent back to unset; resolves to how many choices were cleared. */
+    const resetConsents = useCallback(async (): Promise<number> => {
+        const { reset } = await requestJson<{ reset: number }>(REWIND_CONSENT_RESET_URL, { method: "DELETE" });
+        return reset;
+    }, []);
+
+    return { settings: data, error: error as Error | undefined, isLoading, serverCount, update, resetConsents };
 }

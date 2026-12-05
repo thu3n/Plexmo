@@ -58,5 +58,5 @@ export function useWrapped() {
         [pathname, router, searchParams],
     );
 
-    return { data, error: error as Error | undefined, isLoading, select };
+    return { data, error: error as Error | undefined, isLoading, select, selectedUser: user };
 }

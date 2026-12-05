@@ -1,13 +1,21 @@
 "use client";
 
 import { Skeleton } from "@/components/Skeleton";
+import { useAuthMe } from "@/lib/use-auth-me";
 import { useWrapped } from "../hooks/useWrapped";
+import { FEATURES_OFF } from "../lib/story-cards";
+import { TasteSharingControl } from "./consent/TasteSharingControl";
 import { WrappedControls } from "./WrappedControls";
 import { WrappedStory } from "./WrappedStory";
 
 /** /wrapped ("Rewind" in the UI) — one user's year in review as a swipeable story. */
 export function WrappedClient() {
-    const { data, error, select } = useWrapped();
+    const { data, error, select, selectedUser } = useWrapped();
+    const { user: me } = useAuthMe();
+    // Taste match and share links act on the caller's own Rewind; an owner browsing
+    // someone else's gets neither (the APIs would answer with the owner's data).
+    const own = !selectedUser || (!!me && selectedUser === me.id);
+    const features = data && own ? data.features : FEATURES_OFF;
 
     return (
         <div className="relative min-h-dvh text-white">
@@ -29,6 +37,7 @@ export function WrappedClient() {
                             people={data.canPickUser ? data.people : null}
                             scope={data.scope}
                             onSelect={select}
+                            extra={features.tasteMatch && <TasteSharingControl year={data.wrapped.year} scope={data.scope} />}
                         />
                     )}
                 </header>
@@ -42,6 +51,8 @@ export function WrappedClient() {
                         key={`${data.wrapped.userId}-${data.wrapped.year}-${data.scope?.serverId ?? "all"}`}
                         data={data.wrapped}
                         serverSummary={data.serverSummary ?? null}
+                        features={features}
+                        scope={data.scope}
                     />
                 ) : (
                     <Skeleton className="mx-auto h-[min(62dvh,640px)] w-[calc(100vw-2rem)] max-w-[380px] rounded-3xl sm:w-[360px]" />

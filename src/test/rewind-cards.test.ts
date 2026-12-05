@@ -42,9 +42,11 @@ const full = (over: Partial<WrappedData> = {}): WrappedData => ({
 const summary: WrappedServerSummary = { seconds: 1_000_000, plays: 400, activeUsers: 6, topTitle: null, userSharePct: 12.5 };
 
 describe("buildStoryCards", () => {
-    it("orders every card with data and never selects the reserved taste slot", () => {
+    it("orders every card with data; taste only when the feature is on", () => {
         const cards = buildStoryCards({ data: full(), serverSummary: summary });
         expect(cards).toEqual(STORY_ORDER.filter((k) => k !== "taste"));
+        const withTaste = buildStoryCards({ data: full(), serverSummary: summary, features: { tasteMatch: true, sharing: false } });
+        expect(withTaste).toEqual([...STORY_ORDER]);
     });
 
     it("gives an empty year only intro and outro", () => {
@@ -82,7 +84,6 @@ describe("buildStoryCards", () => {
 
     it("has a registry entry with a title for every key", () => {
         for (const key of STORY_ORDER) expect(CARD_REGISTRY[key].title.length).toBeGreaterThan(0);
-        expect(CARD_REGISTRY.taste.render({ data: full(), serverSummary: null })).toBeNull();
     });
 });
 

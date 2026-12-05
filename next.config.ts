@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 import withSerwistInit from "@serwist/next";
 import { normalizeUrlBase, URL_BASE_PLACEHOLDER } from "./src/lib/url-base";
+import { sharePageHeaderRule } from "./src/lib/share-page-headers";
 
 // NOTE: the JWT secret is deliberately NOT resolved here. next.config's `env`
 // block inlines values at BUILD time — CI builds (no JWT_SECRET set) baked a
@@ -74,6 +75,9 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      // Public Rewind share page: noindex, no referrer, no caching, no framing.
+      // Must stay after "/:path*" — the last matching rule wins per header key.
+      sharePageHeaderRule(),
     ];
   },
 };

@@ -1,5 +1,6 @@
 import type { WrappedData } from "@/lib/stats/wrapped";
 import type { WrappedServerSummary } from "@/lib/stats/wrapped-server";
+import type { WrappedScope } from "@/lib/stats/wrapped-scope";
 
 /**
  * Which story cards a Rewind shows, in order. Pure so the skip rules are
@@ -10,9 +11,20 @@ export type StoryContext = {
     data: WrappedData;
     /** The scope's collective year; null when the API has none. */
     serverSummary: WrappedServerSummary | null;
+    /** Opt-in features for the caller's OWN Rewind; both off when viewing someone else's. */
+    features?: RewindFeatures;
+    scope?: WrappedScope | null;
+    /** True for the active card and its neighbours, so lazy cards can prefetch just in time. */
+    isNear?: (key: StoryCardKey) => boolean;
+    /** Lets a lazy card drop out of (and come back into) the story once its data arrives. */
+    setCardHidden?: (key: StoryCardKey, hidden: boolean) => void;
 };
 
-/** Story order. `taste` is reserved for the taste-match card (not built yet). */
+export type RewindFeatures = { tasteMatch: boolean; sharing: boolean };
+
+export const FEATURES_OFF: RewindFeatures = { tasteMatch: false, sharing: false };
+
+/** Story order. */
 export const STORY_ORDER = [
     "intro", "time", "shows", "movies", "people", "binge", "streak", "weekday", "rhythm",
     "decade", "discoveries", "firstPlay", "onlyYou", "yoy", "devices", "genres", "serverYear",
@@ -53,8 +65,8 @@ const HAS_DATA: Record<StoryCardKey, (ctx: StoryContext) => boolean> = {
     devices: ({ data }) => data.devices.length > 0,
     genres: ({ data }) => !!data.genres && data.genres.length > 0,
     serverYear: ({ serverSummary }) => !!serverSummary && serverSummary.activeUsers >= MIN_SERVER_VIEWERS,
-    // Reserved slot: flip to the taste-match availability check when the card lands.
-    taste: () => false,
+    // The card itself fetches lazily and hides when the viewer is excluded or the API says disabled.
+    taste: ({ features }) => !!features?.tasteMatch,
     personality: ({ data }) => !!data.personality,
     outro: () => true,
 };

@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import type { WrappedPerson } from "@/lib/stats/wrapped-people";
 import type { WrappedScope } from "@/lib/stats/wrapped-scope";
 import type { WrappedSelection } from "../hooks/useWrapped";
@@ -11,7 +12,8 @@ const SELECT_CLASS =
 /**
  * Year picker for everyone; the person picker only renders for owners (API
  * decides via canPickUser); the server picker only in per-server scope with
- * more than one server to choose from.
+ * more than one server to choose from. `extra` holds per-viewer controls
+ * (the taste-match privacy button).
  */
 export function WrappedControls({
     year,
@@ -20,6 +22,7 @@ export function WrappedControls({
     people,
     scope,
     onSelect,
+    extra,
 }: {
     year: number;
     years: number[];
@@ -27,6 +30,7 @@ export function WrappedControls({
     people: WrappedPerson[] | null;
     scope?: WrappedScope | null;
     onSelect: (next: WrappedSelection) => void;
+    extra?: ReactNode;
 }) {
     // The requested year may have no plays yet (e.g. early January) — keep it selectable.
     const yearOptions = years.includes(year) ? years : [year, ...years].sort((a, b) => b - a);
@@ -71,6 +75,7 @@ export function WrappedControls({
                     </select>
                 </>
             )}
+            {extra}
         </div>
     );
 }

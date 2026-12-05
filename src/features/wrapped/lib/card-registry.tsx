@@ -8,7 +8,8 @@ import { DecadeCard, DiscoveriesCard, FirstPlayCard, OnlyYouCard } from "../comp
 import { ServerYearCard, YoYCard } from "../components/cards/ComparisonCards";
 import { PeopleCard } from "../components/cards/PeopleCard";
 import { PersonalityCard } from "../components/cards/PersonalityCard";
-import { OutroCard } from "../components/cards/OutroCard";
+import { SummaryCard } from "../components/cards/SummaryCard";
+import { TasteMatchCard } from "../components/cards/TasteMatchCard";
 
 /**
  * Story card registry: one entry per StoryCardKey with the title announced to
@@ -61,11 +62,23 @@ export const CARD_REGISTRY: Record<StoryCardKey, CardEntry> = {
         title: "The server's year",
         render: ({ serverSummary }) => serverSummary && <ServerYearCard summary={serverSummary} />,
     },
-    // Reserved for the taste-match card; story-cards.ts never selects it yet.
-    taste: { title: "Taste match", render: () => null },
+    taste: {
+        title: "Taste match",
+        render: ({ data, scope, isNear, setCardHidden }) => (
+            <TasteMatchCard
+                year={data.year}
+                scope={scope}
+                near={isNear?.("taste") ?? false}
+                onHiddenChange={(hidden) => setCardHidden?.("taste", hidden)}
+            />
+        ),
+    },
     personality: {
         title: "Your viewing personality",
         render: ({ data }) => data.personality && <PersonalityCard personality={data.personality} />,
     },
-    outro: { title: "Summary", render: ({ data }) => <OutroCard data={data} /> },
+    outro: {
+        title: "Summary",
+        render: ({ data, features, scope }) => <SummaryCard data={data} sharing={!!features?.sharing} serverId={scope?.serverId} />,
+    },
 };

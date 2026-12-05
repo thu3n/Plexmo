@@ -15,7 +15,7 @@ import { withBase } from "@/lib/base-path";
  */
 const HTTP_UNAUTHORIZED = 401;
 
-export const GUARD_EXEMPT_PREFIXES = ["/login", "/setup", "/invite"];
+export const GUARD_EXEMPT_PREFIXES = ["/login", "/setup", "/invite", "/share/"];
 
 export const isGuardExempt = (pathname: string): boolean =>
     GUARD_EXEMPT_PREFIXES.some((prefix) => pathname.startsWith(prefix));

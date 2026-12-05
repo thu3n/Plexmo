@@ -42,7 +42,7 @@ export const shareNotFound = (): NextResponse => withShareHeaders(NextResponse.j
 export const shareRateLimited = (): NextResponse =>
     withShareHeaders(NextResponse.json({ error: "Too many requests" }, { status: 429 }));
 
-export const allowShareLookup = (request: Request): boolean => lookupLimiter.allow(clientKeyFromRequest(request));
+export const allowShareLookup = (request: { headers: Pick<Headers, "get"> }): boolean => lookupLimiter.allow(clientKeyFromRequest(request));
 
 export const allowShareCreate = (accountId: string): boolean => createLimiter.allow(accountId);
 
