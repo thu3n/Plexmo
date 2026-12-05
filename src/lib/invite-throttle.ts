@@ -1,41 +1,22 @@
-/**
- * In-memory fixed-window attempt limiter for the public invite endpoints.
- * There is no rate-limiting infrastructure in the app; Plexmo runs as a
- * single Node process, so a module-level map is an honest fit. Bounded so a
- * spray of spoofed keys cannot grow memory unbounded.
- */
+import { createFixedWindowLimiter } from "@/lib/rate-limit";
+import { clientKeyFromRequest } from "@/lib/client-key";
+
+/** Attempt limiter for the public invite endpoints (validate + redeem). */
 
 const WINDOW_MS = 60 * 1000;
 const MAX_ATTEMPTS = 10;
 const MAX_TRACKED_KEYS = 1000;
 
-type Window = { count: number; resetAt: number };
+const inviteLimiter = createFixedWindowLimiter({
+    windowMs: WINDOW_MS,
+    maxPerKey: MAX_ATTEMPTS,
+    maxTrackedKeys: MAX_TRACKED_KEYS,
+});
 
-const windows = new Map<string, Window>();
-
-export const allowInviteAttempt = (key: string, now = Date.now()): boolean => {
-    const current = windows.get(key);
-    if (!current || current.resetAt <= now) {
-        if (windows.size >= MAX_TRACKED_KEYS && !windows.has(key)) {
-            // Drop expired windows first; if the map is still full, fail open —
-            // an attacker filling the table must not lock out legit invitees.
-            for (const [k, w] of windows) {
-                if (w.resetAt <= now) windows.delete(k);
-            }
-            if (windows.size >= MAX_TRACKED_KEYS) return true;
-        }
-        windows.set(key, { count: 1, resetAt: now + WINDOW_MS });
-        return true;
-    }
-    current.count += 1;
-    return current.count <= MAX_ATTEMPTS;
-};
+export const allowInviteAttempt = (key: string, now = Date.now()): boolean => inviteLimiter.allow(key, now);
 
 /** Test hook. */
-export const resetInviteThrottle = (): void => {
-    windows.clear();
-};
+export const resetInviteThrottle = (): void => inviteLimiter.reset();
 
-/** Best-available client key: first XFF hop, else a shared bucket. */
-export const throttleKeyFromRequest = (request: Request): string =>
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+/** Client key for the throttle; see src/lib/client-key.ts for the trust model. */
+export const throttleKeyFromRequest = (request: Request): string => clientKeyFromRequest(request);

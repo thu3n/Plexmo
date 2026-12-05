@@ -4,9 +4,14 @@ import { verifyToken, type SessionRole } from "@/lib/jwt";
 import { redeemInvite } from "@/lib/invites";
 import { allowInviteAttempt, throttleKeyFromRequest } from "@/lib/invite-throttle";
 import { Logger } from "@/lib/logger";
+import { dropVerifiedLegacyCookie } from "@/lib/legacy-session";
+import {
+    ONBOARDING_SESSION_MAX_AGE_S,
+    SESSION_MAX_AGE_S,
+    readSessionToken,
+    setSessionCookie,
+} from "@/lib/session-cookie";
 
-const ONBOARDING_SESSION_MAX_AGE_S = 30 * 60;
-const SESSION_MAX_AGE_S = 60 * 60 * 24 * 7;
 const MAX_INVITE_TOKEN_LENGTH = 128;
 
 export async function GET(req: NextRequest) {
@@ -77,15 +82,10 @@ async function sessionResponse(
         isOnboarding ? "30m" : "7d"
     );
     const response = NextResponse.json({ success: true, user, role });
-    // We trust the protocol of the incoming request: Secure only on real
-    // HTTPS, so plain-HTTP LAN deployments keep working.
-    response.cookies.set("token", jwt, {
-        httpOnly: true,
-        secure: req.nextUrl.protocol === "https:",
-        maxAge: isOnboarding ? ONBOARDING_SESSION_MAX_AGE_S : SESSION_MAX_AGE_S,
-        path: "/",
-        sameSite: "lax",
-    });
+    // Secure follows the request (incl. proxy headers / COOKIE_SECURE), so
+    // plain-HTTP LAN deployments keep working.
+    setSessionCookie(response, req, jwt, isOnboarding ? ONBOARDING_SESSION_MAX_AGE_S : SESSION_MAX_AGE_S);
+    await dropVerifiedLegacyCookie(response, req, req.cookies);
     return response;
 }
 
@@ -125,7 +125,7 @@ export async function POST(req: NextRequest) {
         // setup, or invited onboarding) — it must not be an anonymous
         // PIN-claim proxy.
         if (mode === "discovery") {
-            const cookieToken = req.cookies.get("token")?.value;
+            const cookieToken = readSessionToken(req).token;
             const session = cookieToken ? await verifyToken(cookieToken) : null;
             const allowed = session && ["owner", "setup", "onboarding"].includes(session.role);
             if (!allowed) {

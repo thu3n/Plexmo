@@ -16,6 +16,7 @@ const APP_ROOT = resolve(__dirname, "..", "app");
 
 const GUARD_MARKERS = [
     "requireOwner",
+    "requireSession",
     "authorizeApiKeyOrSession",
     "validateApiKey",
     "isOwnerLike",
@@ -61,6 +62,22 @@ const toRoutePath = (file: string): string =>
         .slice(0, -1)
         .join("/")}`.replace(/\/$/, "");
 
+const MIDDLEWARE_SOURCE = readFileSync(resolve(__dirname, "..", "middleware.ts"), "utf8");
+
+/**
+ * Path prefixes the middleware matcher excludes, read from the negative
+ * lookahead in middleware.ts so the test follows the real config. The
+ * lookahead is a PREFIX test: everything below an excluded path skips
+ * middleware too.
+ */
+const matcherExclusions = (): string[] => {
+    const lookahead = MIDDLEWARE_SOURCE.match(/\(\?!([^)]*)\)/);
+    if (!lookahead) throw new Error("middleware matcher lookahead not found");
+    return lookahead[1].split("|").map((entry) => `/${entry}`);
+};
+
+const MUTATING_EXPORT = /export\s+(async\s+)?(function|const)\s+(POST|PUT|PATCH|DELETE)\b/;
+
 describe("API route authorization coverage", () => {
     // Walks all of src/app, not just src/app/api: route handlers also live
     // under page namespaces (/library/metadata/[...path]), and the api-only
@@ -105,5 +122,22 @@ describe("API route authorization coverage", () => {
         for (const sessionOnly of SESSION_ONLY_ROUTES) {
             expect(PUBLIC_API_PATHS.has(sessionOnly)).toBe(false);
         }
+    });
+
+    it("matcher-excluded mutating routes run the CSRF check themselves", () => {
+        const exclusions = matcherExclusions();
+        expect(exclusions).toContain("/api/settings/import/plexmo");
+        const excluded = routeFiles.filter((file) => {
+            const route = toRoutePath(file);
+            return exclusions.some((prefix) => route.startsWith(prefix));
+        });
+        expect(excluded.length).toBeGreaterThan(0);
+        const unprotected = excluded
+            .filter((file) => {
+                const source = readFileSync(file, "utf8");
+                return MUTATING_EXPORT.test(source) && !/enforceSameOrigin|checkSameOrigin/.test(source);
+            })
+            .map(toRoutePath);
+        expect(unprotected).toEqual([]);
     });
 });

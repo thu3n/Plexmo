@@ -11,6 +11,8 @@ import { startTrackedLibrarySync } from "@/lib/library/sync-job";
 import { syncServerLibraries } from "@/lib/library/library-sync";
 import { createSession, verifyToken } from "@/lib/jwt";
 import { cookies } from "next/headers";
+import { readSessionTokenFrom, setSessionCookie } from "@/lib/session-cookie";
+import { dropVerifiedLegacyCookie } from "@/lib/legacy-session";
 import { Logger } from "@/lib/logger";
 import {
   deleteServerSnapshot,
@@ -107,17 +109,12 @@ export async function POST(request: Request) {
     // user logs out and back in.
     if (canUpgradeSessionToOwner(user.scope.role, ownerAccountId, user.id)) {
       const cookieStore = await cookies();
-      const rawCookie = cookieStore.get("token")?.value;
+      const { token: rawCookie } = readSessionTokenFrom(cookieStore);
       const session = rawCookie ? await verifyToken(rawCookie) : null;
       if (session) {
         const jwt = await createSession({ ...session, role: "owner" });
-        response.cookies.set("token", jwt, {
-          httpOnly: true,
-          secure: new URL(request.url).protocol === "https:",
-          maxAge: 60 * 60 * 24 * 7,
-          path: "/",
-          sameSite: "lax",
-        });
+        setSessionCookie(response, request, jwt);
+        await dropVerifiedLegacyCookie(response, request, cookieStore);
       }
     }
 

@@ -1,12 +1,5 @@
 import { describe, it, expect } from "vitest";
-
-/**
- * Mirrors the allowlist in src/app/api/image/route.ts. Kept as a copy on
- * purpose: importing the route pulls in the DB layer, and the point of the
- * test is that the *shape* of the accepted paths stays this narrow.
- */
-const PMS_IMAGE_PATH = /^\/library\/(metadata|sections)\/[^/]+\/(thumb|art|banner|theme|composite)(\/[^/]+)?$/;
-const isAllowed = (p: string) => PMS_IMAGE_PATH.test(p) && !p.includes("..");
+import { buildPmsImageUrls, isAllowedPmsPath as isAllowed } from "@/lib/image-proxy-paths";
 
 describe("/api/image relative path allowlist", () => {
     it("accepts the thumb shapes Plexmo actually stores", () => {
@@ -36,5 +29,23 @@ describe("/api/image relative path allowlist", () => {
         expect(isAllowed("/library/metadata/1/thumb?X-Plex-Token=x")).toBe(false);
         expect(isAllowed("/library/metadata/1/thumb#frag")).toBe(false);
         expect(isAllowed("//evil.example/library/metadata/1/thumb")).toBe(false);
+    });
+
+    it("rejects percent-encoded traversal and other escapes (confirmed %2e%2e bypass)", () => {
+        expect(isAllowed("/library/metadata/%2e%2e/thumb")).toBe(false);
+        expect(isAllowed("/library/metadata/1/thumb/%2e%2e")).toBe(false);
+        expect(isAllowed("/library/metadata/%2E%2E%2F%2E%2E%2Faccounts/thumb")).toBe(false);
+        expect(isAllowed("/library/metadata/1/thumb/a.b")).toBe(false);
+        expect(isAllowed("/library/metadata/1\\x/thumb")).toBe(false);
+    });
+
+    it("re-checks the path after URL normalisation", () => {
+        const urls = buildPmsImageUrls("http://pms:32400", "tok", "/library/metadata/1/thumb/2", 100, 150);
+        expect(urls).not.toBeNull();
+        const target = new URL(urls!.targetUrl);
+        expect(target.pathname).toBe("/library/metadata/1/thumb/2");
+        expect(target.searchParams.get("X-Plex-Token")).toBe("tok");
+        expect(new URL(urls!.transcodeUrl!).searchParams.get("url")).toBe("/library/metadata/1/thumb/2");
+        expect(buildPmsImageUrls("http://pms:32400", "tok", "/library/metadata/%2e%2e/thumb")).toBeNull();
     });
 });

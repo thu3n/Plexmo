@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSetting, setSetting } from "@/lib/settings";
 import { verifyToken } from "@/lib/jwt";
 import { Logger } from "@/lib/logger";
+import { readSessionToken } from "@/lib/session-cookie";
 
 export async function GET(req: NextRequest) {
     const expiryStr = getSetting("MAINTENANCE_EXPIRY");
@@ -17,7 +18,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-    const token = req.cookies.get("token")?.value;
+    const { token } = readSessionToken(req);
     let session = null;
     if (token) {
         session = await verifyToken(token);

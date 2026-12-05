@@ -51,16 +51,14 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      // Strict-Transport-Security is set at runtime in middleware (src/lib/hsts.ts):
+      // it must be omitted under a URL Base, which Docker only knows at start.
       {
         source: "/:path*",
         headers: [
           {
             key: "X-DNS-Prefetch-Control",
             value: "on",
-          },
-          {
-            key: "Strict-Transport-Security",
-            value: "max-age=63072000; includeSubDomains; preload",
           },
           {
             key: "X-Frame-Options",
