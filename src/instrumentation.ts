@@ -49,9 +49,11 @@ export async function register() {
             const LIBRARY_SYNC_INTERVAL_MS = 6 * 60 * 60 * 1000;
             const { syncAllLibraries } = await import('@/lib/library/library-sync');
             const { startTrackedLibrarySync } = await import('@/lib/library/sync-job');
-            startTrackedLibrarySync("all libraries", syncAllLibraries);
+            // Cast & crew enrichment follows each completed sync (people-enrich-job.ts).
+            const { kickPeopleEnrichment } = await import('@/lib/library/people-enrich-job');
+            startTrackedLibrarySync("all libraries", syncAllLibraries, kickPeopleEnrichment);
             globalAny.__plexmo_library_interval = setInterval(() => {
-                startTrackedLibrarySync("all libraries", syncAllLibraries);
+                startTrackedLibrarySync("all libraries", syncAllLibraries, kickPeopleEnrichment);
             }, LIBRARY_SYNC_INTERVAL_MS);
         }
     }

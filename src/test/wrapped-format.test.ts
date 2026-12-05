@@ -29,6 +29,15 @@ const data = (over: Partial<WrappedData> = {}): WrappedData => ({
     devices: [],
     genres: null,
     rank: null,
+    longestStreak: null,
+    weekday: { plays: Array(7).fill(0), seconds: Array(7).fill(0) },
+    firstPlay: null,
+    yoy: null,
+    onlyYou: [],
+    favouriteDecade: null,
+    discoveries: { count: 0, titles: [] },
+    personality: null,
+    cast: null,
     ...over,
 });
 

@@ -8,6 +8,7 @@ import { reattributeOwnerAlias } from "@/lib/identity";
 import { authorizeApiKeyOrSession, isOwnerLike } from "@/lib/auth-guard";
 import { canUpgradeSessionToOwner } from "@/lib/authz";
 import { startTrackedLibrarySync } from "@/lib/library/sync-job";
+import { kickPeopleEnrichment } from "@/lib/library/people-enrich-job";
 import { syncServerLibraries } from "@/lib/library/library-sync";
 import { createSession, verifyToken } from "@/lib/jwt";
 import { cookies } from "next/headers";
@@ -93,7 +94,7 @@ export async function POST(request: Request) {
       // Library inventory for the new server must not wait for the 6-hour
       // cycle either — a fresh install would show "No libraries synced yet"
       // until restart. Tracked so it shows up under Settings → Jobs.
-      startTrackedLibrarySync(fresh.name, () => syncServerLibraries(fresh));
+      startTrackedLibrarySync(fresh.name, () => syncServerLibraries(fresh), kickPeopleEnrichment);
     }
     backfillServerIdentities().catch((err) => Logger.error("Post-create identity backfill failed:", err));
 

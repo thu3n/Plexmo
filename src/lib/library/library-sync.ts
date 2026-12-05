@@ -7,6 +7,10 @@ import type { PlexMediaContainer, PlexMetadata, PlexServerConfig } from "../plex
 import { syncSectionEpisodes } from "./episode-sync";
 import { fetchSectionPages } from "./section-pages";
 import { parsePlexGenres, pruneOrphanGenres, replaceItemGenres } from "./library-genres";
+import { parsePlexPeople, pruneOrphanPeople, replaceItemPeople } from "./library-people";
+import {
+  deleteOrphanedEpisodes, deleteVanished, deleteVanishedSections, upsertItem, upsertSection,
+} from "./library-sync-store";
 
 /** Library types we inventory. Music/photo sections are skipped for now. */
 const SYNCED_SECTION_TYPES = new Set(["movie", "show"]);
@@ -14,50 +18,6 @@ const SYNCED_SECTION_TYPES = new Set(["movie", "show"]);
 const ITEM_PAGE_SIZE = 1000;
 
 type SectionInfo = { key: string; title: string; type: string };
-
-const upsertSection = db.prepare(`
-  INSERT INTO library_sections (serverId, sectionKey, title, type, itemCount, updatedAt)
-  VALUES (@serverId, @sectionKey, @title, @type, @itemCount, @updatedAt)
-  ON CONFLICT(serverId, sectionKey) DO UPDATE SET
-    title = excluded.title,
-    type = excluded.type,
-    itemCount = excluded.itemCount,
-    updatedAt = excluded.updatedAt
-`);
-
-const upsertItem = db.prepare(`
-  INSERT INTO library_items (
-    serverId, ratingKey, sectionKey, mediaId, type, title, year, addedAt, fileSize, duration, thumb, syncedAt
-  ) VALUES (
-    @serverId, @ratingKey, @sectionKey, @mediaId,
-    @type, @title, @year, @addedAt, @fileSize, @duration, @thumb, @syncedAt
-  )
-  ON CONFLICT(serverId, ratingKey) DO UPDATE SET
-    sectionKey = excluded.sectionKey,
-    mediaId = COALESCE(excluded.mediaId, library_items.mediaId),
-    type = excluded.type,
-    title = excluded.title,
-    year = excluded.year,
-    addedAt = excluded.addedAt,
-    fileSize = excluded.fileSize,
-    duration = excluded.duration,
-    thumb = excluded.thumb,
-    syncedAt = excluded.syncedAt
-`);
-
-const deleteVanished = db.prepare(`
-  DELETE FROM library_items WHERE serverId = ? AND sectionKey = ? AND syncedAt < ?
-`);
-
-const deleteVanishedSections = db.prepare(`
-  DELETE FROM library_sections
-  WHERE serverId = ? AND sectionKey NOT IN (SELECT DISTINCT sectionKey FROM library_items WHERE serverId = ?)
-`);
-
-const deleteOrphanedEpisodes = db.prepare(`
-  DELETE FROM library_episodes
-  WHERE serverId = ? AND sectionKey NOT IN (SELECT sectionKey FROM library_sections WHERE serverId = ?)
-`);
 
 const fetchSections = async (server: PlexServerConfig): Promise<SectionInfo[]> => {
   const xml = (await plexFetch("/library/sections", {}, server)) as PlexMediaContainer;
@@ -73,6 +33,12 @@ const firstPartSize = (item: PlexMetadata): number | null => {
   const part = toArray(media?.Part)[0] as { size?: string | number } | undefined;
   const size = Number(part?.size);
   return Number.isFinite(size) && size > 0 ? size : null;
+};
+
+/** Plex timestamps are epoch seconds; library_items stores milliseconds. */
+const plexSecondsToMs = (value: unknown): number | null => {
+  const seconds = Number(value);
+  return Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : null;
 };
 
 const syncSection = async (server: PlexServerConfig & { id: string }, section: SectionInfo, syncedAt: number) => {
@@ -121,9 +87,11 @@ const syncSection = async (server: PlexServerConfig & { id: string }, section: S
         fileSize: firstPartSize(item),
         duration: item.duration ? Number(item.duration) : null,
         thumb: typeof item.thumb === "string" ? item.thumb : null,
+        plexUpdatedAt: plexSecondsToMs(item.updatedAt),
         syncedAt,
       });
       replaceItemGenres(server.id, ratingKey, parsePlexGenres(item));
+      replaceItemPeople(server.id, ratingKey, parsePlexPeople(item), "listing");
     }
     upsertSection.run({
       serverId: server.id,
@@ -135,6 +103,7 @@ const syncSection = async (server: PlexServerConfig & { id: string }, section: S
     });
     deleteVanished.run(server.id, section.key, syncedAt);
     pruneOrphanGenres(server.id);
+    pruneOrphanPeople(server.id);
   });
   writeAll(items);
 

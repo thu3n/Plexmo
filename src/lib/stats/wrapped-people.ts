@@ -1,5 +1,6 @@
 import { db } from "../db";
 import { scopeFilter } from "./scope";
+import { STATS_CACHE_TTL_MS, buildStatsKey, getCachedStats, statsScopeKey } from "./stats-cache";
 
 /**
  * Who and when for Wrapped: the viewer's rank among everyone in scope, the
@@ -15,23 +16,30 @@ export type WrappedPerson = { userId: string; name: string; seconds: number };
 
 type SecondsRow = { userId: string; seconds: number };
 
-/** 1-based position by watch time among users with history in the window. */
+/**
+ * 1-based position by watch time among users with history in the window. The
+ * ordering is a year-wide aggregate over every user, cached per scope.
+ */
 export const getWrappedRank = (
     userId: string,
     since: number,
     until: number,
     allowedServerIds?: string[],
 ): WrappedRank | null => {
-    const scope = scopeFilter("h.serverId", allowedServerIds);
-    const rows = db.prepare(`
-        SELECT h.userId AS userId, SUM(${SECONDS}) AS seconds
-        FROM activity_history h
-        WHERE h.startTime >= ? AND h.startTime < ? AND h.userId IS NOT NULL${scope.sql}
-        GROUP BY h.userId
-        ORDER BY seconds DESC
-    `).all(since, until, ...scope.args) as SecondsRow[];
-    const index = rows.findIndex((r) => r.userId === userId);
-    return index === -1 ? null : { position: index + 1, of: rows.length };
+    const key = buildStatsKey("wrapped-rank-order", { since, until, scope: statsScopeKey(allowedServerIds) });
+    const order = getCachedStats(key, STATS_CACHE_TTL_MS, () => {
+        const scope = scopeFilter("h.serverId", allowedServerIds);
+        const rows = db.prepare(`
+            SELECT h.userId AS userId, SUM(${SECONDS}) AS seconds
+            FROM activity_history h
+            WHERE h.startTime >= ? AND h.startTime < ? AND h.userId IS NOT NULL${scope.sql}
+            GROUP BY h.userId
+            ORDER BY seconds DESC
+        `).all(since, until, ...scope.args) as SecondsRow[];
+        return rows.map((r) => r.userId);
+    });
+    const index = order.indexOf(userId);
+    return index === -1 ? null : { position: index + 1, of: order.length };
 };
 
 /** Calendar years (local time) with at least one play, newest first. */
