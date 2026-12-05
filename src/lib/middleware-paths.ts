@@ -40,6 +40,10 @@ export const PUBLIC_API_PATHS = new Set([
     "/api/setup/status",
     "/api/health", // liveness probe: {status} only
     "/api/invites/validate", // token validated by the route
+    // Public Rewind share links: the share token in ?t= is the credential,
+    // validated by resolveShareToken (src/lib/stats/wrapped-share-resolve.ts).
+    "/api/share/view",
+    "/api/share/image",
     // Hybrid auth (session or API key), enforced in each handler.
     "/api/history",
     "/api/history/export",
@@ -55,8 +59,16 @@ export const PUBLIC_API_PATHS = new Set([
 /** Pages that render their own logged-out state, matched per path segment. */
 const PUBLIC_PAGE_PREFIXES = ["/login", "/setup", "/invite"];
 
+/**
+ * Pages public only BELOW the prefix: `/share/<token>` (the public Rewind
+ * share page, which renders a resolved, sanitized snapshot) — never `/share`
+ * itself or `/shareX`.
+ */
+const PUBLIC_PAGE_SUBTREES = ["/share/"];
+
 export const isPublicPath = (pathname: string): boolean =>
     PUBLIC_API_PATHS.has(pathname) ||
     PUBLIC_PAGE_PREFIXES.some(
         (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
-    );
+    ) ||
+    PUBLIC_PAGE_SUBTREES.some((subtree) => pathname.startsWith(subtree) && pathname.length > subtree.length);
