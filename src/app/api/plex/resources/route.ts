@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyToken } from "@/lib/jwt";
 import { XMLParser } from "fast-xml-parser";
 import { Logger } from "@/lib/logger";
+import { readSessionToken } from "@/lib/session-cookie";
 
 const parser = new XMLParser({
     ignoreAttributes: false,
@@ -43,7 +44,7 @@ export async function GET(req: NextRequest) {
 
     // Fallback to session cookie if no header token provided
     if (!accessToken) {
-        const tokenCookie = req.cookies.get("token")?.value;
+        const tokenCookie = readSessionToken(req).token;
         if (!tokenCookie) {
             return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
         }

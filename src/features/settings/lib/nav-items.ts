@@ -8,6 +8,7 @@ import {
     Bell,
     List,
     Info,
+    Sparkles,
     type LucideIcon,
 } from "lucide-react";
 
@@ -31,6 +32,7 @@ export const SETTINGS_NAV_ITEMS: SettingsNavItem[] = [
     { id: "notifications", icon: Bell, label: "settings.notifications", href: "/settings/notifications" },
     { id: "rules", icon: List, label: "settings.rules", href: "/settings/rules" },
     { id: "jobs", icon: Activity, label: "settings.jobs", href: "/settings/jobs" },
+    { id: "rewind", icon: Sparkles, label: "settings.rewind", href: "/settings/rewind" },
     { id: "import", icon: UploadCloud, label: "settings.import", href: "/settings/import" },
     { id: "about", icon: Info, label: "settings.about", href: "/settings/about" },
 ];

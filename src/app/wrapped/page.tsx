@@ -2,10 +2,10 @@ import { Suspense } from "react";
 import { WrappedClient } from "@/features/wrapped/components/WrappedClient";
 
 export const metadata = {
-    title: "Wrapped",
+    title: "Rewind",
 };
 
-// useSearchParams (the ?user=&year= selection) needs a Suspense boundary.
+// useSearchParams (the ?user=&year=&server= selection) needs a Suspense boundary.
 export default function WrappedPage() {
     return (
         <Suspense>

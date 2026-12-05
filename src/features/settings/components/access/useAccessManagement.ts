@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import useSWR, { useSWRConfig } from "swr";
 import { fetchJsonOrThrow, requestJson } from "@/lib/swr-fetch";
+import { withBase } from "@/lib/base-path";
 import { errorMessage, useFeedback } from "@/components/ui/Feedback";
 import {
     ACCESS_KEY,
@@ -98,7 +99,7 @@ const MS_PER_HOUR = 3_600_000;
 export function useCreateInvite() {
     const { mutate } = useSWRConfig();
     return async (input: NewInvite): Promise<string> => {
-        const data = await requestJson<{ inviteUrl: string }>(INVITES_KEY, {
+        const data = await requestJson<{ invitePath: string }>(INVITES_KEY, {
             method: "POST",
             body: {
                 type: input.type,
@@ -108,7 +109,7 @@ export function useCreateInvite() {
             },
         });
         await mutate(INVITES_KEY);
-        return data.inviteUrl;
+        return `${window.location.origin}${withBase(data.invitePath)}`;
     };
 }
 

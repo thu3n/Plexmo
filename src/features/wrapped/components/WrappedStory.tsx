@@ -1,38 +1,14 @@
 "use client";
 
+import { useCallback, useState } from "react";
 import clsx from "clsx";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import type { ReactNode } from "react";
 import type { WrappedData } from "@/lib/stats/wrapped";
-import { buildStoryCards, type StoryCardKey } from "../lib/wrapped-format";
+import type { WrappedServerSummary } from "@/lib/stats/wrapped-server";
+import type { WrappedScope } from "@/lib/stats/wrapped-scope";
+import { FEATURES_OFF, MAX_SEGMENTS, buildStoryCards, type RewindFeatures, type StoryCardKey, type StoryContext } from "../lib/story-cards";
+import { CARD_REGISTRY } from "../lib/card-registry";
 import { useStoryNavigation } from "../hooks/useStoryNavigation";
-import { IntroCard, RhythmCard, TimeCard } from "./cards/TimeCards";
-import { BingeCard, TopTitlesCard } from "./cards/TitleCards";
-import { DevicesCard, GenresCard } from "./cards/TasteCards";
-import { OutroCard } from "./cards/OutroCard";
-
-const renderCard = (key: StoryCardKey, data: WrappedData): ReactNode => {
-    switch (key) {
-        case "intro":
-            return <IntroCard data={data} />;
-        case "time":
-            return <TimeCard data={data} />;
-        case "shows":
-            return <TopTitlesCard eyebrow="Your top shows" tone="violet" titles={data.topShows} />;
-        case "movies":
-            return <TopTitlesCard eyebrow="Your top movies" tone="sky" titles={data.topMovies} />;
-        case "binge":
-            return data.longestBinge && <BingeCard binge={data.longestBinge} />;
-        case "rhythm":
-            return <RhythmCard data={data} />;
-        case "devices":
-            return <DevicesCard devices={data.devices} />;
-        case "genres":
-            return data.genres && <GenresCard genres={data.genres} />;
-        case "outro":
-            return <OutroCard data={data} />;
-    }
-};
 
 function NavButton({ side, disabled, onClick }: { side: "left" | "right"; disabled: boolean; onClick: () => void }) {
     const Icon = side === "left" ? ChevronLeft : ChevronRight;
@@ -49,28 +25,87 @@ function NavButton({ side, disabled, onClick }: { side: "left" | "right"; disabl
     );
 }
 
-/** Swipeable card sequence: scroll-snap on touch, arrows/keys on desktop, progress segments on top. */
-export function WrappedStory({ data }: { data: WrappedData }) {
-    const cards = buildStoryCards(data);
+/** Segment bar for short stories; past MAX_SEGMENTS the segments get too thin, so a "6 / 18" counter. */
+function StoryProgress({ cards, active, goTo }: { cards: StoryCardKey[]; active: number; goTo: (i: number) => void }) {
+    if (cards.length > MAX_SEGMENTS) {
+        return (
+            <div className="mx-auto flex max-w-[380px] items-center gap-3 sm:max-w-[360px]">
+                <div className="h-1 flex-1 rounded-full bg-white/10" aria-hidden>
+                    <div className="h-full rounded-full bg-amber-400" style={{ width: `${((active + 1) / cards.length) * 100}%` }} />
+                </div>
+                <span className="text-xs tabular-nums text-white/60" aria-hidden>
+                    {active + 1} / {cards.length}
+                </span>
+            </div>
+        );
+    }
+    return (
+        <div className="mx-auto flex max-w-[380px] gap-1 sm:max-w-[360px]" role="tablist" aria-label="Rewind cards">
+            {cards.map((key, i) => (
+                <button
+                    key={key}
+                    type="button"
+                    role="tab"
+                    aria-selected={i === active}
+                    aria-label={`Card ${i + 1} of ${cards.length}`}
+                    onClick={() => goTo(i)}
+                    className="h-1 flex-1 rounded-full bg-white/10"
+                >
+                    <span className={clsx("block h-full rounded-full transition-colors", i <= active ? "bg-amber-400" : "bg-transparent")} />
+                </button>
+            ))}
+        </div>
+    );
+}
+
+/** Lazy cards start loading this many cards before they become current. */
+const NEAR_DISTANCE = 1;
+
+/** Swipeable card sequence: scroll-snap on touch, arrows/keys on desktop, progress on top. */
+export function WrappedStory({
+    data,
+    serverSummary = null,
+    features = FEATURES_OFF,
+    scope = null,
+}: {
+    data: WrappedData;
+    serverSummary?: WrappedServerSummary | null;
+    features?: RewindFeatures;
+    scope?: WrappedScope | null;
+}) {
+    // Lazy cards (taste match) report "nothing to show" after their fetch; they stay
+    // mounted off-strip so they can come back if that changes.
+    const [hidden, setHidden] = useState<ReadonlySet<StoryCardKey>>(() => new Set());
+    const setCardHidden = useCallback((key: StoryCardKey, hide: boolean) => {
+        setHidden((prev) => {
+            if (prev.has(key) === hide) return prev;
+            const next = new Set(prev);
+            if (hide) next.add(key);
+            else next.delete(key);
+            return next;
+        });
+    }, []);
+
+    const all = buildStoryCards({ data, serverSummary, features, scope });
+    const cards = all.filter((key) => !hidden.has(key));
     const { stripRef, active, goTo } = useStoryNavigation(cards.length);
+    const current = cards[active];
+    const ctx: StoryContext = {
+        data,
+        serverSummary,
+        features,
+        scope,
+        setCardHidden,
+        // Off-strip (hidden) cards count as near so they keep listening for a change.
+        isNear: (key) => hidden.has(key) || Math.abs(cards.indexOf(key) - active) <= NEAR_DISTANCE,
+    };
 
     return (
         <div>
-            <div className="mx-auto flex max-w-[380px] gap-1 sm:max-w-[360px]" role="tablist" aria-label="Wrapped cards">
-                {cards.map((key, i) => (
-                    <button
-                        key={key}
-                        type="button"
-                        role="tab"
-                        aria-selected={i === active}
-                        aria-label={`Card ${i + 1} of ${cards.length}`}
-                        onClick={() => goTo(i)}
-                        className="h-1 flex-1 rounded-full bg-white/10"
-                    >
-                        <span className={clsx("block h-full rounded-full transition-colors", i <= active ? "bg-amber-400" : "bg-transparent")} />
-                    </button>
-                ))}
-            </div>
+            <StoryProgress cards={cards} active={active} goTo={goTo} />
+            <p className="sr-only" aria-live="polite">
+                {current && `Card ${active + 1} of ${cards.length}: ${CARD_REGISTRY[current].title}`}
+            </p>
 
             <div className="mt-4 flex items-center justify-center gap-4">
                 <NavButton side="left" disabled={active === 0} onClick={() => goTo(active - 1)} />
@@ -80,12 +115,17 @@ export function WrappedStory({ data }: { data: WrappedData }) {
                 >
                     {cards.map((key) => (
                         <div key={key} className="shrink-0 snap-center">
-                            {renderCard(key, data)}
+                            {CARD_REGISTRY[key].render(ctx)}
                         </div>
                     ))}
                 </div>
                 <NavButton side="right" disabled={active === cards.length - 1} onClick={() => goTo(active + 1)} />
             </div>
+            {all.filter((key) => hidden.has(key)).map((key) => (
+                <div key={key} hidden>
+                    {CARD_REGISTRY[key].render(ctx)}
+                </div>
+            ))}
         </div>
     );
 }

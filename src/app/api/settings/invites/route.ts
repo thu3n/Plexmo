@@ -61,10 +61,13 @@ export async function POST(req: NextRequest) {
             createdByAccountId: user.id,
         });
 
-        // The ONLY response that ever carries the raw link — it is not stored.
+        // The ONLY response that ever carries the raw token — it is not stored.
+        // A path, not a URL: behind a proxy the server cannot know the public
+        // origin (req.nextUrl.origin is the internal one), so the browser
+        // completes it with location.origin + the URL Base.
         return NextResponse.json({
             invite: sanitize(invite),
-            inviteUrl: `${req.nextUrl.origin}/invite/${rawToken}`,
+            invitePath: `/invite/${rawToken}`,
         });
     } catch (error) {
         Logger.error("Failed to create invite:", error);

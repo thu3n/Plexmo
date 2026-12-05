@@ -3,14 +3,35 @@ import type { NextRequest } from "next/server";
 import { verifyToken } from "@/lib/jwt";
 import { isWizardAllowedApi } from "@/lib/wizard-allowlist";
 import { isPublicPath, isStaticAssetPath } from "@/lib/middleware-paths";
-import { APP_ROOT, withBase } from "@/lib/base-path";
+import { APP_ROOT, BASE_PATH, withBase } from "@/lib/base-path";
+import { enforceSameOrigin } from "@/lib/csrf";
+import { applyHsts } from "@/lib/hsts";
+import { dropVerifiedLegacyCookie } from "@/lib/legacy-session";
+import {
+    SETUP_COOKIE,
+    clearSessionCookie,
+    clearSetupCookie,
+    LEGACY_SESSION_COOKIE,
+    migrateLegacySessionCookie,
+    readSessionToken,
+    setSetupCookie,
+} from "@/lib/session-cookie";
 
 export async function middleware(request: NextRequest) {
+    return applyHsts(await route(request), BASE_PATH);
+}
+
+async function route(request: NextRequest): Promise<NextResponse> {
     const { pathname } = request.nextUrl;
 
     if (isStaticAssetPath(pathname)) {
         return NextResponse.next();
     }
+
+    // Before anything else: public paths (login, invites) need it most, as
+    // they act without a session cookie.
+    const csrfDenied = enforceSameOrigin(request, pathname);
+    if (csrfDenied) return csrfDenied;
 
     const port = process.env.PORT || "3000";
     const localApiUrl = `http://127.0.0.1:${port}`;
@@ -24,7 +45,7 @@ export async function middleware(request: NextRequest) {
     }
 
     // Optimization: Check for setup cookie to avoid API spam
-    const setupCookie = request.cookies.get("plexmo_setup_complete");
+    const setupCookie = request.cookies.get(SETUP_COOKIE);
     let isConfigured = !!setupCookie;
     let shouldSetCookie = false;
     let staleSetupCookie = false;
@@ -62,7 +83,9 @@ export async function middleware(request: NextRequest) {
     }
 
     let response: NextResponse;
-    let invalidToken = false;
+    let invalidOwnCookie = false;
+    let legacyTokenToMigrate: string | null = null;
+    let legacyLeftover = false;
 
     // 1. Force Setup if NOT configured
     if (!isConfigured) {
@@ -83,20 +106,25 @@ export async function middleware(request: NextRequest) {
     }
     // 2. If Configured, Prevent access to /setup
     else if (pathname.startsWith("/setup")) {
-        // console.log("[Middleware] Configured but on /setup -> Redirecting to /login");
         response = NextResponse.redirect(new URL(withBase("/login"), request.url));
     }
     // 3. Normal App Logic (Auth)
     else {
-        const token = request.cookies.get("token")?.value;
+        const session = readSessionToken(request);
         let user = null;
 
-        if (token) {
-            user = await verifyToken(token);
-            // A present-but-unverifiable token is dead weight (expired, or the
+        if (session.token) {
+            user = await verifyToken(session.token);
+            // An unverifiable plexmo_session is dead weight (expired, or the
             // instance was reset and signs with a new secret) — delete it so
-            // the browser stops resending garbage.
-            invalidToken = !user;
+            // the browser stops resending garbage. An unverifiable LEGACY
+            // `token` is never deleted: it may belong to a neighbour app.
+            invalidOwnCookie = !user && !session.legacy;
+            // LEGACY (removable after the next minor release): a verified
+            // pre-1.4 `token` cookie is re-issued under the new name, and one
+            // left beside a valid new cookie is dropped if it verifies.
+            if (user && session.legacy) legacyTokenToMigrate = session.token;
+            legacyLeftover = !!user && !session.legacy && !!request.cookies.get(LEGACY_SESSION_COOKIE);
         }
 
         // Onboarding sessions (invite-minted) are contained to the wizard:
@@ -133,17 +161,12 @@ export async function middleware(request: NextRequest) {
     }
 
     // Apply the setup cookie if we just discovered we are configured
-    if (shouldSetCookie) {
-        response.cookies.set("plexmo_setup_complete", "true", {
-            path: "/",
-            // secure: process.env.NODE_ENV === "production", // Optional: usually good, but depends on local dev HTTPS
-            sameSite: "lax",
-            maxAge: 60 * 60 * 24 * 30 // 30 days
-        });
-    }
+    if (shouldSetCookie) setSetupCookie(response, request);
     // Self-heal browser state left over from a previous instance at this URL.
-    if (staleSetupCookie) response.cookies.delete("plexmo_setup_complete");
-    if (invalidToken) response.cookies.delete("token");
+    if (staleSetupCookie) clearSetupCookie(response, request);
+    if (invalidOwnCookie) clearSessionCookie(response, request);
+    if (legacyTokenToMigrate) migrateLegacySessionCookie(response, request, legacyTokenToMigrate);
+    if (legacyLeftover) await dropVerifiedLegacyCookie(response, request, request.cookies);
 
     return response;
 }
@@ -157,7 +180,8 @@ export const config = {
          * - _next/static (static files)
          * - _next/image (image optimization files)
          * - favicon.ico (favicon file)
-         * - api/settings/import/plexmo (bypass body size limit for large imports)
+         * - api/settings/import/plexmo (bypass body size limit for large imports;
+         *   it runs its own auth AND CSRF check — enforced by api-route-guards.test.ts)
          */
         // The bare root, listed explicitly: under a URL Base the pattern below
         // compiles to "^/base/..." and misses "/base" itself.

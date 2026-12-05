@@ -1,12 +1,13 @@
+import { BINGE_GAP_MS, MIN_BINGE_EPISODES } from "./viewing-behaviour-constants";
+
 /**
  * Longest binge for Wrapped: the longest run of episodes of ONE show watched
- * back to back. Pure, so the run-splitting rules are unit-testable.
+ * back to back. Pure, so the run-splitting rules are unit-testable. Uses the
+ * app-wide binge definition (viewing-behaviour-constants.ts): 3+ distinct
+ * episodes, each starting within BINGE_GAP_MS of the previous one ENDING.
  */
 
-/** Max break between one episode ending and the next starting that still counts as "in a row". */
-export const BINGE_GAP_MS = 30 * 60 * 1000;
-/** One episode is just watching TV. */
-export const MIN_BINGE_EPISODES = 2;
+export { BINGE_GAP_MS, MIN_BINGE_EPISODES };
 
 export type BingeRow = {
     startTime: number;

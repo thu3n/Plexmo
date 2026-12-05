@@ -1,5 +1,6 @@
 import type { WrappedData, WrappedTitle } from "@/lib/stats/wrapped";
 import { dayLabel, formatDuration } from "../../lib/wrapped-format";
+import { BingeExplainer } from "@/components/BingeExplainer";
 import { Poster, StoryCard, type StoryTone } from "./StoryCard";
 
 const plays = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "play" : "plays"}`;
@@ -57,6 +58,7 @@ export function BingeCard({ binge }: { binge: NonNullable<WrappedData["longestBi
                     {dayLabel(dateKey)} · {formatDuration(binge.seconds)}
                 </p>
             </div>
+            <BingeExplainer variant="inline" className="text-center" />
         </StoryCard>
     );
 }

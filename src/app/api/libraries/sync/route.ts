@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { authorizeApiKeyOrSession, isOwnerLike } from "@/lib/auth-guard";
 import { startTrackedLibrarySync } from "@/lib/library/sync-job";
 import { syncAllLibraries } from "@/lib/library/library-sync";
+import { kickPeopleEnrichment } from "@/lib/library/people-enrich-job";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const started = startTrackedLibrarySync("all libraries", syncAllLibraries);
+  const started = startTrackedLibrarySync("all libraries", syncAllLibraries, kickPeopleEnrichment);
   if (!started) {
     return NextResponse.json({ error: "A library sync is already running" }, { status: 409 });
   }

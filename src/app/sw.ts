@@ -37,7 +37,11 @@ const serwist = new Serwist({
     // FIRST — runtimeCaching matches in array order.
     {
       matcher: ({ sameOrigin, request, url }) =>
-        sameOrigin && request.mode === "navigate" && !url.pathname.startsWith(`${SW_BASE_PATH}/api/`),
+        sameOrigin &&
+        request.mode === "navigate" &&
+        !url.pathname.startsWith(`${SW_BASE_PATH}/api/`) &&
+        // Public share pages are never cached: a revoked or expired link must stop working at once.
+        !url.pathname.startsWith(`${SW_BASE_PATH}/share/`),
       handler: handleNavigation,
     },
     // Poster/art bytes from the authenticated image proxy. Subresource images

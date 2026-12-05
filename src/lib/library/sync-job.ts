@@ -28,11 +28,13 @@ export const isLibrarySyncRunning = (): boolean => syncGlobal.__plexmo_library_s
  * Start a library sync with a jobs-table record so it is visible under
  * Settings → Jobs. Returns immediately with the job id (the sync itself runs
  * in the background; await `done` in tests). Returns null when a sync is
- * already running.
+ * already running. `onSuccess` runs after a completed sync — the hook for
+ * follow-up background work (people enrichment) that needs fresh inventory.
  */
 export const startTrackedLibrarySync = (
   label: string,
   syncFn: (report: SyncProgress) => Promise<unknown>,
+  onSuccess?: () => void,
 ): TrackedSync | null => {
   if (isLibrarySyncRunning()) return null;
   syncGlobal.__plexmo_library_sync_running = true;
@@ -71,6 +73,7 @@ export const startTrackedLibrarySync = (
   const done = Promise.race([syncFn(report), timeout])
     .then(() => {
       updateJob(job.id, { status: "completed", progress: 100, message: `Synced ${label}` });
+      onSuccess?.();
     })
     .catch((e: unknown) => {
       const message = e instanceof Error ? e.message : String(e);

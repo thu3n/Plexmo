@@ -18,6 +18,7 @@ const makeRequest = (pathname: string, cookies: Record<string, string> = {}) =>
         nextUrl: { pathname },
         url: `http://127.0.0.1:3000${pathname}`,
         method: "GET",
+        headers: new Headers(),
         cookies: {
             get: (name: string) =>
                 cookies[name] === undefined ? undefined : { name, value: cookies[name] },
@@ -25,7 +26,7 @@ const makeRequest = (pathname: string, cookies: Record<string, string> = {}) =>
     }) as unknown as NextRequest;
 
 // Setup cookie present: middleware trusts it and never dials /api/setup/status.
-const CONFIGURED = { plexmo_setup_complete: "true" };
+const CONFIGURED = { plexmo_setup: "true" };
 
 describe("middleware unauthenticated responses", () => {
     it("returns 401 JSON for API calls without a session", async () => {

@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyToken } from "@/lib/jwt";
 import { isRevokedScope, resolveScope } from "@/lib/authz";
+import { readSessionToken } from "@/lib/session-cookie";
 
 export async function GET(req: NextRequest) {
-    const token = req.cookies.get("token")?.value;
+    const { token } = readSessionToken(req);
 
     if (!token) {
         return NextResponse.json({ error: "Not authenticated" }, { status: 401 });

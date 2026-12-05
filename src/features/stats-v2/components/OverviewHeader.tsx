@@ -98,13 +98,13 @@ export function OverviewHeader({
                     </div>
                 )}
                 {dateRange && <span className="px-2 text-xs text-white/40 tabular-nums">{dateRange}</span>}
-                {/* Wrapped lives outside the dock's five items; stats is where people look for it. */}
+                {/* Rewind (/wrapped) lives outside the dock's five items; stats is where people look for it. */}
                 <Link
                     href="/wrapped"
                     className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-xs font-medium text-amber-300 transition-colors hover:bg-amber-400/20"
                 >
                     <Sparkles className="h-3.5 w-3.5" />
-                    Your Wrapped
+                    Your Rewind
                 </Link>
                 {children}
             </div>

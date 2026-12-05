@@ -4,6 +4,7 @@ import { requireOwner } from "@/lib/auth-guard";
 import { resolveConfigDir, resolveDbPath } from "@/lib/config-dir";
 import { validateAndStage } from "@/lib/backup/restore-validate";
 import { Logger } from "@/lib/logger";
+import { enforceSameOrigin } from "@/lib/csrf";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +30,9 @@ const EXIT_DELAY_MS = 750;
  * does NOT resurrect itself — the UI tells the user to restart manually.
  */
 export async function POST(request: Request) {
+    // Middleware never sees this path, so its CSRF check must run here too.
+    const csrfDenied = enforceSameOrigin(request, new URL(request.url).pathname);
+    if (csrfDenied) return csrfDenied;
     if (!(await requireOwner(request))) {
         return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }

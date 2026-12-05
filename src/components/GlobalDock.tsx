@@ -8,7 +8,8 @@ import { useDesktopNavMode } from "@/lib/desktop-nav-preference";
 import { useAuthMe } from "@/lib/use-auth-me";
 import { PRIMARY_NAV_ITEMS, isNavItemActive } from "@/components/nav-items";
 
-const HIDDEN_PREFIXES = ["/login", "/setup"];
+// /share/<token> is the public Rewind snapshot: no app chrome even for a signed-in visitor.
+const HIDDEN_PREFIXES = ["/login", "/setup", "/share/"];
 
 /**
  * App-wide floating bottom navigation. Always visible below lg; on desktop
