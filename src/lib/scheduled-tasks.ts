@@ -24,6 +24,8 @@ const MAINTENANCE_RESWEEP_MS = 24 * 60 * 60 * 1000;
 const SHOW_DEDUP_SWEPT_AT_KEY = "SHOW_DEDUP_SWEPT_AT";
 const EPISODE_REPAIR_SWEPT_AT_KEY = "EPISODE_REPAIR_SWEPT_AT";
 const LIBRARY_SYNC_JOB_TYPE = "library_sync";
+/** people-enrich-job.ts: PEOPLE_ENRICH_JOB_TYPE (kept local like the cadences above). */
+const PEOPLE_ENRICH_JOB_TYPE = "people_enrich";
 
 export type ScheduledTask = {
     id: string;
@@ -95,6 +97,18 @@ export const getScheduledTasks = (nowMs: number = Date.now()): ScheduledTask[] =
             nextRunAt: toIso(nextAlignedRun(processStartMs, LIBRARY_SYNC_INTERVAL_MS, nowMs)),
             jobType: LIBRARY_SYNC_JOB_TYPE,
             runEndpoint: withBase("/api/libraries/sync"),
+        },
+        {
+            id: "people_enrich",
+            name: "Cast & crew enrichment",
+            description:
+                "Fetches directors and actors for library items (played titles first, up to 400 per server per run) for Rewind's cast card. Backs off from items and servers that fail.",
+            cadence: "After each library sync",
+            lastRunAt: toIso(lastJobCreatedAt(PEOPLE_ENRICH_JOB_TYPE)),
+            lastRunDateOnly: false,
+            nextRunAt: null,
+            jobType: PEOPLE_ENRICH_JOB_TYPE,
+            runEndpoint: null,
         },
         {
             id: "retention",

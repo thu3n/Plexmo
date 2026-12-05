@@ -7,7 +7,7 @@ vi.mock("@/lib/db", async () => {
 });
 
 import { db } from "@/lib/db";
-import { calculateStreaks } from "@/lib/stats/streaks";
+import { calculateStreaks, longestRun } from "@/lib/stats/streaks";
 
 const HOUR = 3600000;
 const DAY = 24 * HOUR;
@@ -108,5 +108,15 @@ describe("streak calculation (per-day aggregate over fact columns)", () => {
         insertRow(at(0, 9), { playDuration: 900 });
         const scoped = calculateStreaks({ accountId: ACC_ELIAS, now: NOW, allowedServerIds: ["other-server"] });
         expect(scoped).toEqual({ current: 0, longest: 0 });
+    });
+});
+
+describe("longestRun", () => {
+    it("returns the longest consecutive run with its bounds, earliest on ties", () => {
+        expect(longestRun([])).toBeNull();
+        expect(longestRun(["2026-01-01", "2026-01-03", "2026-01-04"])).toEqual({ days: 2, start: "2026-01-03", end: "2026-01-04" });
+        expect(longestRun(["2026-01-01", "2026-01-02", "2026-01-05", "2026-01-06"])).toEqual({ days: 2, start: "2026-01-01", end: "2026-01-02" });
+        // Across a month and DST boundary.
+        expect(longestRun(["2026-03-28", "2026-03-29", "2026-03-30", "2026-03-31", "2026-04-01"])?.days).toBe(5);
     });
 });

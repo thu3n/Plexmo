@@ -36,6 +36,15 @@ const data: WrappedData = {
     devices: [{ name: "Apple TV", plays: 20, seconds: 300_000 }],
     genres: [{ genre: "Drama", plays: 12 }],
     rank: { position: 1, of: 5 },
+    longestStreak: null,
+    weekday: { plays: Array(7).fill(0), seconds: Array(7).fill(0) },
+    firstPlay: null,
+    yoy: null,
+    onlyYou: [],
+    favouriteDecade: null,
+    discoveries: { count: 0, titles: [] },
+    personality: null,
+    cast: null,
 };
 
 describe("WrappedStory", () => {

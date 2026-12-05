@@ -956,6 +956,46 @@ export const migrations: Migration[] = [
       db.exec(`ALTER TABLE active_sessions ADD COLUMN lastViewOffsetAt INTEGER;`);
     },
   },
+  {
+    // Rewind (Wrapped v2). One user's year reads by (userId, startTime) — the
+    // v15 (startTime, userId) index scans every user's rows in the window.
+    // People (directors/actors) per library item come from the section listing
+    // and a background /library/metadata enrichment (src/lib/library/
+    // people-enrich.ts); plexUpdatedAt/peopleFetchedFor drive re-fetching when
+    // Plex changes an item, peopleAttempts/peopleRetryAt its backoff. Share
+    // links store only a sha256 of the token; consent defaults to "no row".
+    version: 24,
+    name: "wrapped_rewind",
+    up: (db) => {
+      db.exec(`
+        CREATE INDEX IF NOT EXISTS idx_history_user_start ON activity_history(userId, startTime);
+        CREATE TABLE library_item_people (
+          serverId TEXT NOT NULL, ratingKey TEXT NOT NULL,
+          kind TEXT NOT NULL CHECK (kind IN ('director','actor')),
+          personKey TEXT NOT NULL, name TEXT NOT NULL, character TEXT, thumb TEXT,
+          ordinal INTEGER NOT NULL, source TEXT NOT NULL CHECK (source IN ('listing','metadata')),
+          PRIMARY KEY (serverId, ratingKey, kind, personKey));
+        CREATE INDEX idx_library_item_people_person ON library_item_people(kind, personKey);
+        ALTER TABLE library_items ADD COLUMN plexUpdatedAt INTEGER;
+        ALTER TABLE library_items ADD COLUMN peopleFetchedFor INTEGER;
+        ALTER TABLE library_items ADD COLUMN peopleAttempts INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE library_items ADD COLUMN peopleRetryAt INTEGER;
+        CREATE TABLE wrapped_share_links (
+          id TEXT PRIMARY KEY, tokenHash TEXT NOT NULL UNIQUE, accountId TEXT NOT NULL,
+          year INTEGER NOT NULL, serverIds TEXT, payloadJson TEXT NOT NULL,
+          createdAt INTEGER NOT NULL, expiresAt INTEGER NOT NULL, revokedAt INTEGER,
+          lastViewedAt INTEGER, viewCount INTEGER NOT NULL DEFAULT 0);
+        CREATE INDEX idx_wrapped_share_links_account ON wrapped_share_links(accountId, createdAt DESC);
+        CREATE TABLE wrapped_taste_consent (
+          accountId TEXT PRIMARY KEY,
+          visibility TEXT NOT NULL CHECK (visibility IN ('named','pseudonymous','excluded')),
+          updatedAt INTEGER NOT NULL);
+        CREATE TABLE wrapped_consent_events (
+          id INTEGER PRIMARY KEY AUTOINCREMENT, accountId TEXT NOT NULL,
+          action TEXT NOT NULL, at INTEGER NOT NULL);
+      `);
+    },
+  },
 ];
 
 /** Highest schema version this build knows — a fully migrated DB sits here. */

@@ -58,6 +58,32 @@ const toLocalYMD = (d: Date): string => {
 // 24h regardless of DST transitions in the local calendar.
 const dayDiff = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / DAY_MS);
 
+export type DayRun = { days: number; start: string; end: string };
+
+/**
+ * Longest run of consecutive days in sorted "YYYY-MM-DD" strings, with its
+ * first and last day. The earliest run wins a tie. Shared by the streak walk
+ * below and Wrapped's in-year streak.
+ */
+export const longestRun = (days: string[]): DayRun | null => {
+    if (days.length === 0) return null;
+    let best: DayRun = { days: 1, start: days[0], end: days[0] };
+    let runStart = 0;
+    for (let i = 1; i < days.length; i++) {
+        if (dayDiff(days[i - 1], days[i]) !== 1) runStart = i;
+        const length = i - runStart + 1;
+        if (length > best.days) best = { days: length, start: days[runStart], end: days[i] };
+    }
+    return best;
+};
+
+/** Length of the run that ends on the last day. */
+const trailingRun = (days: string[]): number => {
+    let run = 1;
+    for (let i = days.length - 1; i > 0 && dayDiff(days[i - 1], days[i]) === 1; i--) run++;
+    return run;
+};
+
 /**
  * Pure streak walk over sorted "YYYY-MM-DD" qualified days. Shared by the
  * single-user calculation and the all-users leaderboard.
@@ -65,12 +91,8 @@ const dayDiff = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse
 export const computeStreaksFromDays = (days: string[], now: number): StreakResult => {
     if (days.length === 0) return { current: 0, longest: 0 };
 
-    let longest = 1;
-    let run = 1;
-    for (let i = 1; i < days.length; i++) {
-        run = dayDiff(days[i - 1], days[i]) === 1 ? run + 1 : 1;
-        if (run > longest) longest = run;
-    }
+    const longest = longestRun(days)?.days ?? 0;
+    const run = trailingRun(days);
 
     // Current streak survives a grace day: alive while the last valid day is
     // today or yesterday (unchanged semantics from the old implementation).
