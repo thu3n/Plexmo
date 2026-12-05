@@ -1,49 +1,32 @@
-"use client";
-
-import { useState } from "react";
 import clsx from "clsx";
 import type { WrappedPersonality } from "@/lib/stats/wrapped-personality";
 import { BingeExplainer } from "@/components/BingeExplainer";
 import { personalityCopy } from "../../lib/personality-copy";
-import { StoryCard } from "./StoryCard";
+import { Slide } from "../story/Slide";
+import { Teaser } from "../story/Teaser";
+import { Payoff } from "../story/Payoff";
+import { Display } from "../story/Display";
+import { BODY, LEAD, MUTED } from "../story/type";
 
-/** The year's archetype, hidden behind a tap so the reveal is the moment. */
+/** The climax: a long teaser, then the year's archetype enormous. */
 export function PersonalityCard({ personality }: { personality: WrappedPersonality }) {
-    const [revealed, setRevealed] = useState(false);
     const copy = personalityCopy(personality.id);
     const secondary = personality.secondary ? personalityCopy(personality.secondary) : null;
     const mentionsBinge = personality.id === "binge_machine" || personality.secondary === "binge_machine";
 
     return (
-        <StoryCard eyebrow="Your viewing personality" tone="violet">
-            <div className="flex flex-1 flex-col items-center justify-center text-center">
-                {!revealed && (
-                    <button
-                        type="button"
-                        onClick={() => setRevealed(true)}
-                        className="rounded-full border border-amber-400/30 bg-amber-400/10 px-6 py-3 text-sm font-semibold text-amber-200 transition-colors hover:bg-amber-400/20"
-                    >
-                        Tap to reveal
-                    </button>
+        <Slide>
+            <Teaser>We&apos;ve watched you watch. You are…</Teaser>
+            <Payoff className="mt-auto">
+                <Display text={copy.name} as="h2" />
+                <p className={clsx("mt-4", LEAD)}>{copy.blurb}</p>
+                {secondary && (
+                    <p className={clsx("mt-5", BODY, MUTED)}>
+                        With a touch of <span className="font-semibold text-[color:var(--story-fg)]">{secondary.name}</span>.
+                    </p>
                 )}
-                <div
-                    aria-hidden={!revealed}
-                    className={clsx(
-                        "transition-opacity duration-700 motion-reduce:transition-none",
-                        revealed ? "opacity-100" : "pointer-events-none h-0 overflow-hidden opacity-0",
-                    )}
-                >
-                    <p className="text-sm text-white/60">This year you were</p>
-                    <p className="mt-2 text-4xl font-bold tracking-tight text-amber-300">{copy.name}</p>
-                    <p className="mt-4 text-base text-white/80">{copy.blurb}</p>
-                    {secondary && (
-                        <p className="mt-6 text-xs text-white/50">
-                            With a touch of <span className="font-semibold text-white/80">{secondary.name}</span>.
-                        </p>
-                    )}
-                    {mentionsBinge && <BingeExplainer variant="inline" className="mt-4" />}
-                </div>
-            </div>
-        </StoryCard>
+                {mentionsBinge && <BingeExplainer variant="inline" className="mt-5 text-[clamp(12px,3.3cqw,15px)]! text-[color:var(--story-muted)]!" />}
+            </Payoff>
+        </Slide>
     );
 }

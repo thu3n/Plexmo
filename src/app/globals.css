@@ -170,3 +170,65 @@ body::before {
   mask-image: linear-gradient(to bottom, black 85%, transparent 100%);
   -webkit-mask-image: linear-gradient(to bottom, black 85%, transparent 100%);
 }
+
+/* Rewind story mode. The display face is a next/font variable set only on the Rewind
+   page and player (src/features/wrapped/lib/story-font.ts). Motion classes are added
+   by the components only when animating; the media query is a second guard. */
+.story-display {
+  font-family: var(--font-story-display), var(--font-geist-sans), system-ui, sans-serif;
+  line-height: 0.9;
+  letter-spacing: -0.01em;
+}
+
+@keyframes story-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes story-slam {
+  from { opacity: 0; transform: scale(1.15); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes story-rise {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes story-grow {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@keyframes story-grow-x {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.story-fill {
+  transform-origin: left;
+  animation-name: story-fill;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+.story-slam {
+  transform-origin: 20% 80%;
+  animation: story-slam 650ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.story-rise {
+  animation: story-rise 450ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.story-grow {
+  transform-origin: bottom;
+  animation: story-grow 900ms cubic-bezier(0.16, 1, 0.3, 1) 200ms both;
+}
+.story-grow-x {
+  transform-origin: left;
+  animation: story-grow-x 900ms cubic-bezier(0.16, 1, 0.3, 1) 200ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-fill,
+  .story-slam,
+  .story-rise,
+  .story-grow,
+  .story-grow-x {
+    animation: none;
+  }
+}

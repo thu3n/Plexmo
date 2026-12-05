@@ -1,8 +1,9 @@
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { SWRConfig } from "swr";
 import type { ReactNode } from "react";
-import { WrappedStory } from "@/features/wrapped/components/WrappedStory";
+import { StoryPlayer } from "@/features/wrapped/components/player/StoryPlayer";
+import { SlideContext } from "@/features/wrapped/components/story/story-context";
 import { WrappedControls } from "@/features/wrapped/components/WrappedControls";
 import { PersonalityCard } from "@/features/wrapped/components/cards/PersonalityCard";
 import { BingeExplainer } from "@/components/BingeExplainer";
@@ -11,17 +12,21 @@ import { LanguageProvider } from "@/components/LanguageContext";
 import { FeedbackProvider } from "@/components/ui/Feedback";
 import { BINGE_DEFINITION } from "@/lib/binge-copy";
 import type { WrappedData } from "@/lib/stats/wrapped";
+import type { WrappedPersonality } from "@/lib/stats/wrapped-personality";
 
-beforeAll(() => {
-    // jsdom has no IntersectionObserver or element scrolling. Assigned directly
-    // so afterEach's unstubAllGlobals (fetch mocks) leaves it in place.
-    class NoopObserver {
-        observe() {}
-        disconnect() {}
+// Reduced motion: every slide fully revealed, one key press per slide.
+const stubReducedMotion = () =>
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} }));
+
+/** Walks the whole story, collecting what each step put on the page. */
+const walkStory = (slides: number): string => {
+    const seen: string[] = [];
+    for (let i = 0; i < slides; i++) {
+        seen.push(document.body.textContent ?? "");
+        fireEvent.keyDown(window, { key: "ArrowRight" });
     }
-    Object.assign(globalThis, { IntersectionObserver: NoopObserver });
-    Element.prototype.scrollTo = () => {};
-});
+    return seen.join("\n");
+};
 
 afterEach(() => {
     vi.unstubAllGlobals();
@@ -56,31 +61,44 @@ const data: WrappedData = {
     cast: { directors: [{ name: "Jane Doe", titles: 2, seconds: 7200, thumb: null }], actors: [] },
 };
 
-describe("WrappedStory (Rewind v2)", () => {
-    it("switches to a counter above 12 cards and announces the current card", () => {
-        render(<WrappedStory data={data} serverSummary={{ seconds: 1e6, plays: 400, activeUsers: 6, topTitle: null, userSharePct: 12.5 }} />);
-        expect(screen.queryAllByRole("tab")).toHaveLength(0);
-        expect(screen.getByText("1 / 19")).toBeInTheDocument();
+describe("StoryPlayer (Rewind v2)", () => {
+    it("keeps thin segments above 12 cards (no counter) and announces the current card", () => {
+        stubReducedMotion();
+        render(<StoryPlayer data={data} serverSummary={{ seconds: 1e6, plays: 400, activeUsers: 6, topTitle: null, userSharePct: 12.5 }} onClose={() => {}} />);
+        const segments = document.querySelectorAll("[data-story-segment]");
+        expect(segments).toHaveLength(19);
+        expect(segments[0]).toHaveClass("h-[2px]");
+        expect(screen.queryByText("1 / 19")).not.toBeInTheDocument();
         expect(screen.getByText("Card 1 of 19: Your year")).toBeInTheDocument();
-        expect(screen.getByText("+20% vs 2025")).toBeInTheDocument();
-        expect(screen.getByText("JD")).toBeInTheDocument();
-        expect(screen.getAllByText(BINGE_DEFINITION).length).toBeGreaterThan(0);
-        expect(screen.getByText("Plexmo Rewind")).toBeInTheDocument();
+        const story = walkStory(19);
+        expect(story).toContain("+20% vs 2025");
+        expect(story).toContain("JD");
+        expect(story).toContain(BINGE_DEFINITION);
+        expect(story).toContain("You lived in the");
     });
 
     it("gives an empty year an encouraging outro", () => {
-        render(<WrappedStory data={{ ...data, totals: { plays: 0, seconds: 0, activeDays: 0, titles: 0 } }} />);
-        expect(screen.getAllByRole("tab")).toHaveLength(2);
+        stubReducedMotion();
+        render(<StoryPlayer data={{ ...data, totals: { plays: 0, seconds: 0, activeDays: 0, titles: 0 } }} onClose={() => {}} />);
+        expect(document.querySelectorAll("[data-story-segment]")).toHaveLength(2);
+        fireEvent.keyDown(window, { key: "ArrowRight" });
         expect(screen.getByText("Your 2026 story is still unwritten.")).toBeInTheDocument();
     });
 });
 
 describe("PersonalityCard", () => {
-    it("reveals the archetype on tap", () => {
-        render(<PersonalityCard personality={{ id: "binge_machine", strength: 1, secondary: "night_owl", evidence: [] }} />);
-        fireEvent.click(screen.getByText("Tap to reveal"));
-        expect(screen.queryByText("Tap to reveal")).not.toBeInTheDocument();
-        expect(screen.getByText("The Binge Machine")).toBeInTheDocument();
+    const personality: WrappedPersonality = { id: "binge_machine", strength: 1, secondary: "night_owl", evidence: [] };
+    const at = (beat: number) => (
+        <SlideContext.Provider value={{ beat, active: true, animate: false, field: "marquee" }}>
+            <PersonalityCard personality={personality} />
+        </SlideContext.Provider>
+    );
+
+    it("holds the archetype back during the teaser, then reveals it", () => {
+        const { rerender } = render(at(0));
+        expect(screen.queryByRole("heading", { name: "The Binge Machine" })).not.toBeInTheDocument();
+        rerender(at(1));
+        expect(screen.getByRole("heading", { name: "The Binge Machine" })).toBeInTheDocument();
         expect(screen.getByText("The Night Owl")).toBeInTheDocument();
         expect(screen.getByText(BINGE_DEFINITION)).toBeInTheDocument();
     });

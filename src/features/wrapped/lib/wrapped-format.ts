@@ -20,6 +20,12 @@ export const formatWrappedHours = (seconds: number): { value: string; unit: stri
     return { value: rounded.toLocaleString("en-US"), unit: rounded === 1 ? "hour" : "hours" };
 };
 
+/** formatWrappedHours as a number, for count-ups (same rounding and unit). */
+export const wrappedHoursCount = (seconds: number): { value: number; unit: string } => {
+    const { value, unit } = formatWrappedHours(seconds);
+    return { value: Number(value.replace(/,/g, "")), unit };
+};
+
 /** "5h 20m" / "45m" for a single stretch of watching. */
 export const formatDuration = (seconds: number): string => {
     const totalMinutes = Math.round(seconds / SECONDS_PER_MINUTE);

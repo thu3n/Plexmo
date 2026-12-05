@@ -2,55 +2,75 @@ import clsx from "clsx";
 import type { WrappedData } from "@/lib/stats/wrapped";
 import type { WrappedGenre } from "@/lib/stats/wrapped-genres";
 import { formatDuration, normalize } from "../../lib/wrapped-format";
-import { StoryCard } from "./StoryCard";
+import { DISPLAY_SIZE } from "../../lib/story-countdown";
+import { Slide } from "../story/Slide";
+import { Teaser } from "../story/Teaser";
+import { Payoff } from "../story/Payoff";
+import { Display } from "../story/Display";
+import { useSlide } from "../story/story-context";
+import { BODY, MUTED, SMALL } from "../story/type";
 
-export function DevicesCard({ devices }: { devices: WrappedData["devices"] }) {
-    const [top] = devices;
+const MIN_BAR = 0.03;
+
+function DeviceBars({ devices }: { devices: WrappedData["devices"] }) {
+    const { animate } = useSlide();
     const widths = normalize(devices.map((d) => d.seconds));
     return (
-        <StoryCard eyebrow="Where you watched" tone="emerald">
-            <p className="text-sm text-white/60">Your go-to screen</p>
-            <p className="mt-1 text-4xl font-bold tracking-tight text-white">{top.name}</p>
-            <ul className="mt-auto space-y-3">
-                {devices.map((d, i) => (
-                    <li key={d.name}>
-                        <div className="flex items-baseline justify-between gap-3 text-[13px]">
-                            <span className="truncate font-medium text-white">{d.name}</span>
-                            <span className="shrink-0 tabular-nums text-white/55">{formatDuration(d.seconds)}</span>
-                        </div>
-                        <div className="mt-1.5 h-1.5 rounded-full bg-white/[0.06]">
-                            <div
-                                className={clsx("h-full rounded-full", i === 0 ? "bg-amber-400" : "bg-white/30")}
-                                style={{ width: `${Math.max(widths[i] * 100, 3)}%` }}
-                            />
-                        </div>
-                    </li>
-                ))}
-            </ul>
-        </StoryCard>
+        <ul className="mt-8 space-y-3">
+            {devices.map((d, i) => (
+                <li key={d.name}>
+                    <div className={clsx("flex items-baseline justify-between gap-3", SMALL)}>
+                        <span className="truncate font-semibold">{d.name}</span>
+                        <span className={clsx("shrink-0 tabular-nums", MUTED)}>{formatDuration(d.seconds)}</span>
+                    </div>
+                    <div className="mt-1.5 h-2 rounded-full bg-[color-mix(in_srgb,var(--story-fg)_18%,transparent)]">
+                        <div
+                            className={clsx(
+                                "h-full origin-left rounded-full",
+                                i === 0 ? "bg-[var(--story-fg)]" : "bg-[color-mix(in_srgb,var(--story-fg)_50%,transparent)]",
+                                animate && "story-grow-x",
+                            )}
+                            style={{ width: `${Math.max(widths[i], MIN_BAR) * 100}%` }}
+                        />
+                    </div>
+                </li>
+            ))}
+        </ul>
     );
 }
 
-const GENRE_SIZES = ["text-3xl", "text-2xl", "text-xl", "text-lg", "text-base"];
+export function DevicesCard({ devices }: { devices: WrappedData["devices"] }) {
+    const [top] = devices;
+    return (
+        <Slide>
+            <Teaser>One screen did most of the work.</Teaser>
+            <Payoff className="mt-auto">
+                <Display text={top.name} as="h2" className="line-clamp-3" />
+                <p className={clsx("mt-3", BODY)}>{formatDuration(top.seconds)} of watching on this one.</p>
+                {devices.length > 1 && <DeviceBars devices={devices} />}
+            </Payoff>
+        </Slide>
+    );
+}
+
+/** Runner-up genres step down the display scale. */
+const RUNNER_UP_SIZES = [DISPLAY_SIZE.sm, "text-[10cqw]", "text-[8cqw]", "text-[7cqw]"];
 
 export function GenresCard({ genres }: { genres: WrappedGenre[] }) {
+    const [top, ...rest] = genres;
     return (
-        <StoryCard eyebrow="Your genres" tone="violet">
-            <p className="text-sm text-white/60">You kept coming back to</p>
-            <div className="mt-auto flex flex-wrap items-baseline gap-x-3 gap-y-2">
-                {genres.map((g, i) => (
-                    <span
-                        key={g.genre}
-                        className={clsx(
-                            "rounded-full px-3 py-1 font-bold",
-                            GENRE_SIZES[i] ?? "text-base",
-                            i === 0 ? "bg-amber-400/15 text-amber-200 ring-1 ring-amber-400/25" : "bg-white/[0.05] text-white/85",
-                        )}
-                    >
-                        {g.genre}
-                    </span>
-                ))}
-            </div>
-        </StoryCard>
+        <Slide>
+            <Teaser>You had a type.</Teaser>
+            <Payoff className="mt-auto">
+                <Display text={top.genre} as="h2" />
+                <ul className="mt-4 space-y-2">
+                    {rest.map((g, i) => (
+                        <li key={g.genre} className={clsx("story-display font-bold", MUTED, RUNNER_UP_SIZES[i] ?? RUNNER_UP_SIZES[RUNNER_UP_SIZES.length - 1])}>
+                            {g.genre}
+                        </li>
+                    ))}
+                </ul>
+            </Payoff>
+        </Slide>
     );
 }
