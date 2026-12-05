@@ -210,6 +210,23 @@ export const translations = {
             rules: "Rules",
             notifications: "Notifications",
             about: "About",
+            rewind: "Rewind",
+        },
+        rewind: {
+            settings: {
+                description: "Year-in-review stories for everyone on your server.",
+                ownerOnly: "Only the server owner can change Rewind settings.",
+                scope: "Server scope",
+                scopeHelp: "Per server lets viewers pick which server's year they see.",
+                scopeCombined: "Combined",
+                scopePerServer: "Per server",
+                taste: "Taste match",
+                tasteHelp: "Let viewers compare tastes. Names stay hidden unless each person opts in.",
+                sharing: "Share links",
+                sharingHelp: "Allow viewers to create public links to their Rewind summary. Turning this off disables all existing links.",
+                saved: "Rewind settings saved",
+                saveError: "Could not save Rewind settings",
+            },
         },
         menu: {
             enableAuth: "Enable Authentication",

@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import type { BingeRun, BingeShow, BingeStats } from "@/lib/stats/viewing-behaviour-binge";
-import { BINGE_GAP_MS, MIN_BINGE_EPISODES } from "@/lib/stats/viewing-behaviour-constants";
+import { BINGE_CAPTION } from "@/lib/binge-copy";
+import { BingeExplainer } from "@/components/BingeExplainer";
 import { DEFAULT_LIST_LIMIT, EXPANDED_LIMIT, ExpandToggle, Panel, Tabs, type TabOption } from "../Panel";
 import { InitialBadge, RankedList, type RankedRow } from "../RankedList";
 import { formatCount } from "../../lib/overview-math";
@@ -17,8 +18,6 @@ const LISTS: TabOption<ListKey>[] = [
     { key: "shows", label: "Top shows" },
     { key: "longest", label: "Longest" },
 ];
-
-const GAP_MINUTES = BINGE_GAP_MS / 60_000;
 
 const showRow = (show: BingeShow): RankedRow => ({
     key: show.mediaId,
@@ -60,9 +59,9 @@ export function BingePanel({ days, serverId }: { days: number; serverId: string 
             action={<Tabs options={LISTS} value={list} onChange={setList} size="sm" />}
             className="flex flex-col"
         >
-            <p className="-mt-2 mb-3 text-[11px] text-white/45">
-                {MIN_BINGE_EPISODES}+ episodes of one show, each starting within {GAP_MINUTES} min of the last
-            </p>
+            <div className="-mt-2 mb-3 text-[11px] text-white/45">
+                {BINGE_CAPTION} <BingeExplainer />
+            </div>
             <MiniStats stats={headline(stats)} />
             <div className="flex-1">
                 <RankedList

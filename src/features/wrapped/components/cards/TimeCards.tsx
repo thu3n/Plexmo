@@ -12,6 +12,8 @@ import {
     shortMonth,
 } from "../../lib/wrapped-format";
 import { BigNumber, MiniBars, StoryCard } from "./StoryCard";
+import { YoYChip } from "./ComparisonCards";
+import { MIN_RANKED_PLAYS } from "../../lib/story-cards";
 
 const HOUR_TICKS = [0, 6, 12, 18];
 const MONTH_TICKS = [0, 3, 6, 9];
@@ -20,7 +22,7 @@ export function IntroCard({ data }: { data: WrappedData }) {
     const rank = rankLabel(data.rank);
     const empty = data.totals.seconds <= 0;
     return (
-        <StoryCard eyebrow="Plexmo Wrapped" tone="amber">
+        <StoryCard eyebrow="Plexmo Rewind" tone="amber">
             <div className="flex flex-1 flex-col justify-end">
                 <p className="text-7xl font-black tracking-tighter text-white sm:text-8xl">{data.year}</p>
                 <p className="mt-3 text-xl font-semibold text-white/90">{data.userName}&apos;s year on Plex</p>
@@ -44,6 +46,9 @@ export function TimeCard({ data }: { data: WrappedData }) {
     const { value, unit } = formatWrappedHours(data.totals.seconds);
     const days = hoursInDays(data.totals.seconds);
     const peak = data.busiestMonth;
+    const deltaPct = data.yoy?.deltaPct;
+    // Thin years skip comparisons (story-cards.ts), the chip included.
+    const yoy = data.yoy && deltaPct != null && data.totals.plays >= MIN_RANKED_PLAYS ? { ...data.yoy, deltaPct } : null;
     return (
         <StoryCard eyebrow="Time well spent" tone="violet">
             <p className="text-sm text-white/60">You watched</p>
@@ -51,6 +56,7 @@ export function TimeCard({ data }: { data: WrappedData }) {
                 <BigNumber value={value} unit={unit} />
             </div>
             {days && <p className="mt-3 text-sm text-white/70">That&apos;s {days} of nonstop watching.</p>}
+            {yoy && <div className="mt-3"><YoYChip yoy={yoy} year={data.year} /></div>}
             <div className="mt-auto">
                 {peak && (
                     <p className="mb-3 text-sm text-white/80">

@@ -21,6 +21,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 export function OutroCard({ data }: { data: WrappedData }) {
     const [copied, setCopied] = useState<"ok" | "failed" | null>(null);
     const hours = formatWrappedHours(data.totals.seconds);
+    const empty = data.totals.seconds <= 0;
 
     const copy = async () => {
         const url = buildShareUrl(window.location.origin + BASE_PATH, data.userId, data.year);
@@ -36,13 +37,22 @@ export function OutroCard({ data }: { data: WrappedData }) {
 
     return (
         <StoryCard eyebrow={`That was ${data.year}`} tone="amber">
-            <p className="text-3xl font-bold leading-tight text-white">Thanks for watching, {data.userName}.</p>
-            <div className="mt-6 grid grid-cols-2 gap-2">
-                <Stat label="Watch time" value={`${hours.value} ${hours.unit}`} />
-                <Stat label="Plays" value={data.totals.plays.toLocaleString("en-US")} />
-                <Stat label="Top show" value={data.topShows[0]?.title ?? "—"} />
-                <Stat label="Top movie" value={data.topMovies[0]?.title ?? "—"} />
-            </div>
+            {empty ? (
+                <>
+                    <p className="text-3xl font-bold leading-tight text-white">Your {data.year} story is still unwritten.</p>
+                    <p className="mt-3 text-sm text-white/65">Press play on something good and come back. Your Rewind fills in as you watch.</p>
+                </>
+            ) : (
+                <p className="text-3xl font-bold leading-tight text-white">Thanks for watching, {data.userName}.</p>
+            )}
+            {!empty && (
+                <div className="mt-6 grid grid-cols-2 gap-2">
+                    <Stat label="Watch time" value={`${hours.value} ${hours.unit}`} />
+                    <Stat label="Plays" value={data.totals.plays.toLocaleString("en-US")} />
+                    <Stat label="Top show" value={data.topShows[0]?.title ?? "—"} />
+                    <Stat label="Top movie" value={data.topMovies[0]?.title ?? "—"} />
+                </div>
+            )}
             <div className="mt-auto">
                 <button
                     type="button"
@@ -52,7 +62,7 @@ export function OutroCard({ data }: { data: WrappedData }) {
                     {copied === "ok" ? <Check className="h-4 w-4" /> : <Link2 className="h-4 w-4" />}
                     {copied === "ok" ? "Link copied" : copied === "failed" ? "Copy failed — use the address bar" : "Copy link"}
                 </button>
-                <p className="mt-2 text-center text-[11px] text-white/40">Opens for you and the Plexmo owner once signed in; other viewers only ever see their own Wrapped.</p>
+                <p className="mt-2 text-center text-[11px] text-white/40">Opens for you and the Plexmo owner once signed in; other viewers only ever see their own Rewind.</p>
             </div>
         </StoryCard>
     );

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
     buildShareUrl,
-    buildStoryCards,
     dayLabel,
     formatDuration,
     formatWrappedHours,
@@ -11,6 +10,7 @@ import {
     normalize,
     rankLabel,
 } from "@/features/wrapped/lib/wrapped-format";
+import { buildStoryCards } from "@/features/wrapped/lib/story-cards";
 import type { WrappedData } from "@/lib/stats/wrapped";
 
 const data = (over: Partial<WrappedData> = {}): WrappedData => ({
@@ -85,19 +85,20 @@ describe("formatting", () => {
 
 describe("buildStoryCards", () => {
     it("shows only intro and outro for an empty year", () => {
-        expect(buildStoryCards(data({ totals: { plays: 0, seconds: 0, activeDays: 0, titles: 0 } }))).toEqual(["intro", "outro"]);
+        expect(buildStoryCards({ data: data({ totals: { plays: 0, seconds: 0, activeDays: 0, titles: 0 } }), serverSummary: null })).toEqual(["intro", "outro"]);
     });
 
     it("includes only cards with data, in story order", () => {
         const title = { mediaId: 1, title: "X", year: null, plays: 1, seconds: 1, thumb: null };
-        const cards = buildStoryCards(
-            data({
+        const cards = buildStoryCards({
+            data: data({
                 topShows: [title],
                 favouriteHour: { hour: 21, plays: 3 },
                 devices: [{ name: "Roku", plays: 1, seconds: 1 }],
                 genres: [{ genre: "Drama", plays: 2 }],
             }),
-        );
+            serverSummary: null,
+        });
         expect(cards).toEqual(["intro", "time", "shows", "rhythm", "devices", "genres", "outro"]);
     });
 });

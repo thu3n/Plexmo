@@ -1,6 +1,6 @@
 import type { WrappedData } from "@/lib/stats/wrapped";
 
-/** Pure display helpers for the Wrapped story — unit-tested in src/test/wrapped-format.test.ts. */
+/** Pure display helpers for the Rewind story — unit-tested in src/test/wrapped-format.test.ts. */
 
 const SECONDS_PER_HOUR = 3600;
 const SECONDS_PER_MINUTE = 60;
@@ -73,22 +73,6 @@ export const rankLabel = (rank: WrappedData["rank"]): string | null => {
 /** Share link for a Wrapped. Opening it still requires a session that may see this user. */
 export const buildShareUrl = (origin: string, userId: string, year: number): string =>
     `${origin}/wrapped?${new URLSearchParams({ user: userId, year: String(year) })}`;
-
-export type StoryCardKey = "intro" | "time" | "shows" | "movies" | "binge" | "rhythm" | "devices" | "genres" | "outro";
-
-/** Cards with something to say, in story order. An empty year gets only intro + outro. */
-export const buildStoryCards = (data: WrappedData): StoryCardKey[] => {
-    if (data.totals.seconds <= 0) return ["intro", "outro"];
-    const cards: StoryCardKey[] = ["intro", "time"];
-    if (data.topShows.length > 0) cards.push("shows");
-    if (data.topMovies.length > 0) cards.push("movies");
-    if (data.longestBinge) cards.push("binge");
-    if (data.favouriteHour || data.busiestDay) cards.push("rhythm");
-    if (data.devices.length > 0) cards.push("devices");
-    if (data.genres && data.genres.length > 0) cards.push("genres");
-    cards.push("outro");
-    return cards;
-};
 
 /** Bar heights as 0..1 of the series maximum (flat zero series stay zero). */
 export const normalize = (values: number[]): number[] => {

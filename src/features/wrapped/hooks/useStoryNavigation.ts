@@ -5,6 +5,10 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 /** A card counts as "current" once this much of it is inside the strip. */
 const VISIBLE_THRESHOLD = 0.6;
 
+// Reduced motion jumps straight to the card instead of gliding there.
+const prefersReducedMotion = (): boolean =>
+    typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 /**
  * Scroll-snap story strip: native swipe on touch, arrow keys and buttons on
  * desktop. The active card is tracked with an IntersectionObserver rather than
@@ -41,7 +45,7 @@ export function useStoryNavigation(count: number): {
             const clamped = Math.max(0, Math.min(count - 1, index));
             const card = strip?.children[clamped] as HTMLElement | undefined;
             if (!strip || !card) return;
-            strip.scrollTo({ left: card.offsetLeft - (strip.clientWidth - card.clientWidth) / 2, behavior: "smooth" });
+            strip.scrollTo({ left: card.offsetLeft - (strip.clientWidth - card.clientWidth) / 2, behavior: prefersReducedMotion() ? "auto" : "smooth" });
         },
         [count],
     );
